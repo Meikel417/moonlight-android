@@ -113,6 +113,13 @@ public class HubActivity extends Activity {
         findViewById(R.id.hubTitel).setOnClickListener(v -> pruefeUpdate(true));
         pruefeUpdate(false);
 
+        // Absturz beim letzten Mal? Dann Bericht zeigen. Langer Druck auf den Titel zeigt ihn nochmal.
+        findViewById(R.id.hubTitel).setOnLongClickListener(v -> {
+            AbsturzMelder.zeigeLetztenBericht(this);
+            return true;
+        });
+        AbsturzMelder.zeigeNeuenBericht(this);
+
         ladeGespeicherteComputer();
         baueKacheln();
 
