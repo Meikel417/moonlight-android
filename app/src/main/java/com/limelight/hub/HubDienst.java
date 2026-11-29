@@ -67,6 +67,20 @@ public final class HubDienst {
         this.pc = pc;
     }
 
+    /** Für den Stream: nur UUID und die Adresse, mit der gerade gestreamt wird. */
+    public HubDienst(Context ctx, String uuid, String host) {
+        this(ctx, nurAdresse(uuid, host));
+    }
+
+    private static ComputerDetails nurAdresse(String uuid, String host) {
+        ComputerDetails pc = new ComputerDetails();
+        pc.uuid = uuid;
+        if (host != null && !host.isEmpty()) {
+            pc.manualAddress = new ComputerDetails.AddressTuple(host, com.limelight.nvstream.http.NvHTTP.DEFAULT_HTTP_PORT);
+        }
+        return pc;
+    }
+
     // ---------------------------------------------------------------- Gespeichertes
 
     private SharedPreferences prefs() {
