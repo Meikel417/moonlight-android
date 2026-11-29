@@ -354,8 +354,8 @@ public class HubActivity extends Activity {
                 getString(R.string.hub_bald_stufe3), false,
                 v -> Toast.makeText(this, R.string.hub_sprache_bald, Toast.LENGTH_SHORT).show(), null));
         kacheln.add(kachel(getString(R.string.hub_kachel_werkzeuge_icon), getString(R.string.hub_kachel_werkzeuge),
-                getString(R.string.hub_bald_stufe2), false,
-                v -> Toast.makeText(this, R.string.hub_werkzeuge_bald, Toast.LENGTH_SHORT).show(), null));
+                getString(R.string.hub_werkzeuge_info), false,
+                v -> mitHeimnetz(() -> new PcWerkzeuge(this).oeffne(new ArrayList<>(computer.values()))), null));
 
         // Immer zwei Kacheln pro Reihe
         LinearLayout reihe = null;

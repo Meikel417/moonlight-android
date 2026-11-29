@@ -1,0 +1,193 @@
+package com.limelight.hub;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Build;
+
+import com.limelight.nvstream.http.ComputerDetails;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+
+/**
+ * Spricht mit dem Hub-Dienst auf dem PC (Repo Meikel417/Hub-dienst, Port 47900).
+ * Alle Methoden blockieren, also nur im Hintergrund aufrufen.
+ */
+public final class HubDienst {
+    public static final int PORT = 47900;
+    private static final String PREFS = "hub_dienst";
+    private static final MediaType JSON = MediaType.parse("application/json; charset=utf-8");
+
+    private static final OkHttpClient CLIENT = new OkHttpClient.Builder()
+            .connectTimeout(3, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .build();
+
+    /** Fehler mit einem Text, den man direkt anzeigen kann. */
+    public static class Fehler extends Exception {
+        public final boolean nichtGekoppelt;
+        public final boolean nichtErreichbar;
+
+        public Fehler(String text, boolean nichtGekoppelt, boolean nichtErreichbar) {
+            super(text);
+            this.nichtGekoppelt = nichtGekoppelt;
+            this.nichtErreichbar = nichtErreichbar;
+        }
+    }
+
+    public static final class Befehl {
+        public final String id;
+        public final String titel;
+        public final boolean rueckfrage;
+
+        Befehl(String id, String titel, boolean rueckfrage) {
+            this.id = id;
+            this.titel = titel;
+            this.rueckfrage = rueckfrage;
+        }
+    }
+
+    private final Context ctx;
+    private final ComputerDetails pc;
+
+    public HubDienst(Context ctx, ComputerDetails pc) {
+        this.ctx = ctx.getApplicationContext();
+        this.pc = pc;
+    }
+
+    // ---------------------------------------------------------------- Gespeichertes
+
+    private SharedPreferences prefs() {
+        return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    public boolean gekoppelt() {
+        return prefs().getString("token_" + pc.uuid, null) != null;
+    }
+
+    public void entkoppeln() {
+        prefs().edit().remove("token_" + pc.uuid).apply();
+    }
+
+    // ---------------------------------------------------------------- Aufrufe
+
+    public void koppeln(String code) throws Fehler {
+        JSONObject antwort = rufe("POST", "/koppeln", objekt("code", code, "geraet", Build.MODEL), false);
+        String token = antwort.optString("token", null);
+        if (token == null || token.isEmpty()) {
+            throw new Fehler("Kopplung fehlgeschlagen", false, false);
+        }
+        prefs().edit().putString("token_" + pc.uuid, token).apply();
+    }
+
+    public List<Befehl> befehle() throws Fehler {
+        JSONArray liste = rufe("GET", "/befehle", null, true).optJSONArray("befehle");
+        List<Befehl> befehle = new ArrayList<>();
+        if (liste != null) {
+            for (int i = 0; i < liste.length(); i++) {
+                JSONObject b = liste.optJSONObject(i);
+                if (b != null) {
+                    befehle.add(new Befehl(b.optString("id"), b.optString("titel", b.optString("id")),
+                            b.optBoolean("rueckfrage")));
+                }
+            }
+        }
+        return befehle;
+    }
+
+    public void fuehreAus(String id) throws Fehler {
+        rufe("POST", "/befehl", objekt("id", id), true);
+    }
+
+    public String zwischenablageHolen() throws Fehler {
+        return rufe("GET", "/zwischenablage", null, true).optString("text", "");
+    }
+
+    public void zwischenablageSenden(String text) throws Fehler {
+        rufe("POST", "/zwischenablage", objekt("text", text), true);
+    }
+
+    // ---------------------------------------------------------------- Technik
+
+    private static JSONObject objekt(String... paare) {
+        JSONObject o = new JSONObject();
+        try {
+            for (int i = 0; i + 1 < paare.length; i += 2) {
+                o.put(paare[i], paare[i + 1]);
+            }
+        } catch (Exception ignored) {
+            // put mit String-Schlüsseln wirft nicht
+        }
+        return o;
+    }
+
+    /** Mögliche Adressen des PCs, die zuletzt funktionierende zuerst. */
+    private List<String> adressen() {
+        Set<String> liste = new LinkedHashSet<>();
+        String letzte = prefs().getString("adresse_" + pc.uuid, null);
+        if (letzte != null) {
+            liste.add(letzte);
+        }
+        for (ComputerDetails.AddressTuple a : new ComputerDetails.AddressTuple[]{
+                pc.activeAddress, pc.manualAddress, pc.preferredAddress, pc.localAddress, pc.ipv6Address}) {
+            if (a != null && a.address != null && !a.address.isEmpty()) {
+                liste.add(a.address);
+            }
+        }
+        return new ArrayList<>(liste);
+    }
+
+    private JSONObject rufe(String methode, String pfad, JSONObject daten, boolean mitSchluessel) throws Fehler {
+        String token = prefs().getString("token_" + pc.uuid, null);
+        if (mitSchluessel && token == null) {
+            throw new Fehler("Noch nicht gekoppelt", true, false);
+        }
+        List<String> adressen = adressen();
+        if (adressen.isEmpty()) {
+            throw new Fehler("Keine Adresse für diesen PC bekannt", false, true);
+        }
+        for (String adresse : adressen) {
+            String host = adresse.contains(":") ? "[" + adresse + "]" : adresse;
+            Request.Builder req = new Request.Builder().url("http://" + host + ":" + PORT + pfad);
+            if (mitSchluessel) {
+                req.header("Authorization", "Bearer " + token);
+            }
+            if ("POST".equals(methode)) {
+                req.post(RequestBody.create(daten != null ? daten.toString() : "{}", JSON));
+            }
+            try (Response resp = CLIENT.newCall(req.build()).execute()) {
+                prefs().edit().putString("adresse_" + pc.uuid, adresse).apply();
+                String text = resp.body() != null ? resp.body().string() : "";
+                JSONObject json;
+                try {
+                    json = new JSONObject(text);
+                } catch (Exception e) {
+                    json = new JSONObject();
+                }
+                if (resp.code() == 401) {
+                    entkoppeln();
+                    throw new Fehler("Der PC kennt dieses Handy nicht mehr, bitte neu koppeln", true, false);
+                }
+                if (!resp.isSuccessful()) {
+                    throw new Fehler(json.optString("fehler", "Fehler " + resp.code()), false, false);
+                }
+                return json;
+            } catch (java.io.IOException e) {
+                // Nächste Adresse probieren
+            }
+        }
+        throw new Fehler("Hub-Dienst nicht erreichbar. Läuft er auf dem PC?", false, true);
+    }
+}

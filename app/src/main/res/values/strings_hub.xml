@@ -76,4 +76,27 @@
     <string name="hub_absturz_schliessen">Schließen</string>
     <string name="hub_absturz_kopiert">Bericht kopiert, jetzt einfach in den Chat einfügen.</string>
     <string name="hub_absturz_keiner">Kein Absturz gespeichert.</string>
+    <string name="hub_werkzeuge_info">Befehle &amp; Zwischenablage</string>
+    <string name="hub_werkzeuge_kein_pc">Noch kein PC eingerichtet. Erst unter „Alle Hosts“ einen PC hinzufügen.</string>
+    <string name="hub_werkzeuge_pc_waehlen">Welcher PC?</string>
+    <string name="hub_werkzeuge_titel">%1$s</string>
+    <string name="hub_werkzeuge_koppeln_titel">PC koppeln</string>
+    <string name="hub_werkzeuge_koppeln_text">Auf %1$s die Hub-Dienst.exe starten und den 6-stelligen Code hier eingeben.</string>
+    <string name="hub_werkzeuge_koppeln">Koppeln</string>
+    <string name="hub_werkzeuge_gekoppelt">Gekoppelt</string>
+    <string name="hub_werkzeuge_verbinde">Verbinde mit dem PC…</string>
+    <string name="hub_werkzeuge_sende">Einen Moment…</string>
+    <string name="hub_werkzeuge_ausgefuehrt">„%1$s“ gesendet</string>
+    <string name="hub_werkzeuge_wirklich">Wirklich „%1$s“?</string>
+    <string name="hub_werkzeuge_ja">Ja</string>
+    <string name="hub_werkzeuge_ablage_holen">📋 Zwischenablage vom PC holen</string>
+    <string name="hub_werkzeuge_ablage_senden">📤 Zwischenablage an den PC senden</string>
+    <string name="hub_werkzeuge_ablage_geholt">Text vom PC ist jetzt in deiner Zwischenablage</string>
+    <string name="hub_werkzeuge_ablage_leer">Die Zwischenablage am PC ist leer</string>
+    <string name="hub_werkzeuge_ablage_handy_leer">Auf dem Handy ist nichts kopiert</string>
+    <string name="hub_werkzeuge_ablage_gesendet">An den PC gesendet</string>
+    <string name="hub_werkzeuge_entkoppeln">Entkoppeln</string>
+    <string name="hub_werkzeuge_entkoppeln_frage">Kopplung mit %1$s auf diesem Handy löschen?</string>
+    <string name="hub_werkzeuge_fehler">Hat nicht geklappt</string>
+    <string name="hub_werkzeuge_nicht_erreichbar_tipp">Der PC muss an sein und Hub-Dienst.exe einmal eingerichtet haben. Unterwegs Tailscale einschalten.</string>
 </resources>
