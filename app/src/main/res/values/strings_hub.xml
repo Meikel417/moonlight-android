@@ -69,4 +69,11 @@
     <string name="hub_update_aktuell">Du hast die neueste Version (Build %1$d).</string>
     <string name="hub_update_nicht_erreichbar">GitHub ist gerade nicht erreichbar.</string>
     <string name="hub_speichern">Speichern</string>
+    <string name="hub_absturz_titel_neu">Die App ist abgestürzt</string>
+    <string name="hub_absturz_titel">Letzter Absturz</string>
+    <string name="hub_absturz_kopieren">Kopieren</string>
+    <string name="hub_absturz_teilen">Teilen</string>
+    <string name="hub_absturz_schliessen">Schließen</string>
+    <string name="hub_absturz_kopiert">Bericht kopiert, jetzt einfach in den Chat einfügen.</string>
+    <string name="hub_absturz_keiner">Kein Absturz gespeichert.</string>
 </resources>
