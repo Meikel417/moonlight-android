@@ -1,0 +1,246 @@
+package com.limelight.hub;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.ProgressDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.view.Gravity;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.Toast;
+
+import com.limelight.R;
+import com.limelight.nvstream.http.ComputerDetails;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Kachel „PC-Werkzeuge“: PC wählen, koppeln, Befehle und Zwischenablage. */
+final class PcWerkzeuge {
+    private interface Arbeit<T> {
+        T mache() throws HubDienst.Fehler;
+    }
+
+    private interface Fertig<T> {
+        void mit(T ergebnis);
+    }
+
+    private final Activity activity;
+
+    PcWerkzeuge(Activity activity) {
+        this.activity = activity;
+    }
+
+    void oeffne(List<ComputerDetails> pcs) {
+        if (pcs.isEmpty()) {
+            Toast.makeText(activity, R.string.hub_werkzeuge_kein_pc, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (pcs.size() == 1) {
+            start(pcs.get(0));
+            return;
+        }
+        String[] namen = new String[pcs.size()];
+        for (int i = 0; i < pcs.size(); i++) {
+            namen[i] = pcs.get(i).name;
+        }
+        new AlertDialog.Builder(activity)
+                .setTitle(R.string.hub_werkzeuge_pc_waehlen)
+                .setItems(namen, (d, w) -> start(pcs.get(w)))
+                .show();
+    }
+
+    private void start(ComputerDetails pc) {
+        HubDienst dienst = new HubDienst(activity, pc);
+        if (dienst.gekoppelt()) {
+            zeigeBefehle(pc, dienst);
+        } else {
+            frageCode(pc, dienst, null);
+        }
+    }
+
+    // ---------------------------------------------------------------- Koppeln
+
+    private void frageCode(ComputerDetails pc, HubDienst dienst, String hinweis) {
+        EditText eingabe = new EditText(activity);
+        eingabe.setInputType(InputType.TYPE_CLASS_NUMBER);
+        eingabe.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
+        eingabe.setGravity(Gravity.CENTER);
+        eingabe.setTextSize(24);
+        eingabe.setHint("123456");
+        FrameLayout rahmen = new FrameLayout(activity);
+        int pad = dp(24);
+        rahmen.setPadding(pad, dp(8), pad, 0);
+        rahmen.addView(eingabe);
+
+        String text = activity.getString(R.string.hub_werkzeuge_koppeln_text, pc.name);
+        if (hinweis != null) {
+            text = hinweis + "\n\n" + text;
+        }
+        new AlertDialog.Builder(activity)
+                .setTitle(R.string.hub_werkzeuge_koppeln_titel)
+                .setMessage(text)
+                .setView(rahmen)
+                .setPositiveButton(R.string.hub_werkzeuge_koppeln, (d, w) -> {
+                    String code = eingabe.getText().toString().trim();
+                    imHintergrund(R.string.hub_werkzeuge_verbinde, () -> {
+                        dienst.koppeln(code);
+                        return Boolean.TRUE;
+                    }, ok -> {
+                        Toast.makeText(activity, R.string.hub_werkzeuge_gekoppelt, Toast.LENGTH_SHORT).show();
+                        zeigeBefehle(pc, dienst);
+                    }, fehler -> frageCode(pc, dienst, fehler.getMessage()));
+                })
+                .setNegativeButton(R.string.hub_abbrechen, null)
+                .show();
+    }
+
+    // ---------------------------------------------------------------- Befehle
+
+    private void zeigeBefehle(ComputerDetails pc, HubDienst dienst) {
+        imHintergrund(R.string.hub_werkzeuge_verbinde, dienst::befehle,
+                befehle -> zeigeMenue(pc, dienst, befehle),
+                fehler -> {
+                    if (fehler.nichtGekoppelt) {
+                        frageCode(pc, dienst, fehler.getMessage());
+                    } else {
+                        zeigeFehler(fehler);
+                    }
+                });
+    }
+
+    private void zeigeMenue(ComputerDetails pc, HubDienst dienst, List<HubDienst.Befehl> befehle) {
+        List<String> eintraege = new ArrayList<>();
+        for (HubDienst.Befehl b : befehle) {
+            eintraege.add(b.titel);
+        }
+        final int holen = eintraege.size();
+        eintraege.add(activity.getString(R.string.hub_werkzeuge_ablage_holen));
+        eintraege.add(activity.getString(R.string.hub_werkzeuge_ablage_senden));
+        eintraege.add(activity.getString(R.string.hub_werkzeuge_entkoppeln));
+
+        new AlertDialog.Builder(activity)
+                .setTitle(activity.getString(R.string.hub_werkzeuge_titel, pc.name))
+                .setItems(eintraege.toArray(new String[0]), (d, w) -> {
+                    if (w < holen) {
+                        befehl(dienst, befehle.get(w));
+                    } else if (w == holen) {
+                        ablageHolen(dienst);
+                    } else if (w == holen + 1) {
+                        ablageSenden(dienst);
+                    } else {
+                        entkoppeln(pc, dienst);
+                    }
+                })
+                .setNegativeButton(R.string.hub_absturz_schliessen, null)
+                .show();
+    }
+
+    private void befehl(HubDienst dienst, HubDienst.Befehl b) {
+        Runnable los = () -> imHintergrund(R.string.hub_werkzeuge_sende, () -> {
+            dienst.fuehreAus(b.id);
+            return Boolean.TRUE;
+        }, ok -> Toast.makeText(activity, activity.getString(R.string.hub_werkzeuge_ausgefuehrt, b.titel),
+                Toast.LENGTH_SHORT).show(), this::zeigeFehler);
+        if (b.rueckfrage) {
+            new AlertDialog.Builder(activity)
+                    .setTitle(b.titel)
+                    .setMessage(activity.getString(R.string.hub_werkzeuge_wirklich, b.titel))
+                    .setPositiveButton(R.string.hub_werkzeuge_ja, (d, w) -> los.run())
+                    .setNegativeButton(R.string.hub_abbrechen, null)
+                    .show();
+        } else {
+            los.run();
+        }
+    }
+
+    private void ablageHolen(HubDienst dienst) {
+        imHintergrund(R.string.hub_werkzeuge_sende, dienst::zwischenablageHolen, text -> {
+            ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(ClipData.newPlainText("PC", text));
+            }
+            Toast.makeText(activity, text.isEmpty() ? activity.getString(R.string.hub_werkzeuge_ablage_leer)
+                    : activity.getString(R.string.hub_werkzeuge_ablage_geholt), Toast.LENGTH_SHORT).show();
+        }, this::zeigeFehler);
+    }
+
+    private void ablageSenden(HubDienst dienst) {
+        ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+        CharSequence text = null;
+        if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip() != null
+                && cm.getPrimaryClip().getItemCount() > 0) {
+            text = cm.getPrimaryClip().getItemAt(0).coerceToText(activity);
+        }
+        if (text == null || text.length() == 0) {
+            Toast.makeText(activity, R.string.hub_werkzeuge_ablage_handy_leer, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final String senden = text.toString();
+        imHintergrund(R.string.hub_werkzeuge_sende, () -> {
+            dienst.zwischenablageSenden(senden);
+            return Boolean.TRUE;
+        }, ok -> Toast.makeText(activity, R.string.hub_werkzeuge_ablage_gesendet, Toast.LENGTH_SHORT).show(),
+                this::zeigeFehler);
+    }
+
+    private void entkoppeln(ComputerDetails pc, HubDienst dienst) {
+        new AlertDialog.Builder(activity)
+                .setTitle(R.string.hub_werkzeuge_entkoppeln)
+                .setMessage(activity.getString(R.string.hub_werkzeuge_entkoppeln_frage, pc.name))
+                .setPositiveButton(R.string.hub_werkzeuge_ja, (d, w) -> dienst.entkoppeln())
+                .setNegativeButton(R.string.hub_abbrechen, null)
+                .show();
+    }
+
+    // ---------------------------------------------------------------- Helfer
+
+    private void zeigeFehler(HubDienst.Fehler fehler) {
+        String text = fehler.getMessage();
+        if (fehler.nichtErreichbar) {
+            text = text + "\n\n" + activity.getString(R.string.hub_werkzeuge_nicht_erreichbar_tipp);
+        }
+        new AlertDialog.Builder(activity)
+                .setTitle(R.string.hub_werkzeuge_fehler)
+                .setMessage(text)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
+    @SuppressWarnings("deprecation")
+    private <T> void imHintergrund(int textId, Arbeit<T> arbeit, Fertig<T> fertig, Fertig<HubDienst.Fehler> fehler) {
+        final ProgressDialog warte = ProgressDialog.show(activity, null, activity.getString(textId), true, false);
+        new Thread(() -> {
+            T ergebnis = null;
+            HubDienst.Fehler f = null;
+            try {
+                ergebnis = arbeit.mache();
+            } catch (HubDienst.Fehler e) {
+                f = e;
+            } catch (RuntimeException e) {
+                f = new HubDienst.Fehler(String.valueOf(e.getMessage()), false, false);
+            }
+            final T r = ergebnis;
+            final HubDienst.Fehler fe = f;
+            activity.runOnUiThread(() -> {
+                if (activity.isFinishing()) {
+                    return;
+                }
+                warte.dismiss();
+                if (fe != null) {
+                    fehler.mit(fe);
+                } else {
+                    fertig.mit(r);
+                }
+            });
+        }).start();
+    }
+
+    private int dp(int wert) {
+        return (int) (wert * activity.getResources().getDisplayMetrics().density);
+    }
+}
