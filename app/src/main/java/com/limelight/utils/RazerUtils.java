@@ -9,7 +9,6 @@ import android.view.WindowManager;
 import com.limelight.LimeLog;
 import com.limelight.nvstream.StreamConfiguration;
 
-import java.text.DecimalFormat;
 
 /**
  * Description
@@ -70,8 +69,9 @@ public class RazerUtils {
         double x = Math.pow(wi, 2.0);
         double y = Math.pow(hi, 2.0);
 
-        DecimalFormat decimalFormat = new DecimalFormat("#.#");
-        return Double.parseDouble(decimalFormat.format(Math.sqrt(x + y)));
+        // Auf eine Nachkommastelle runden, ohne Text-Umweg: DecimalFormat schreibt
+        // auf deutschen Geräten "6,2", und parseDouble stürzt daran ab
+        return Math.round(Math.sqrt(x + y) * 10.0) / 10.0;
     }
 
     // 获取设备的PPI值
