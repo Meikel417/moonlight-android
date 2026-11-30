@@ -15,6 +15,7 @@ import android.widget.Toast;
 import com.limelight.Game;
 import com.limelight.R;
 import com.limelight.binding.input.KeyboardTranslator;
+import com.limelight.hub.EnergieBefehl;
 import com.limelight.binding.input.virtual_controller.VirtualController;
 import com.limelight.binding.input.virtual_controller.keyboard.KeyBoardController;
 import com.limelight.nvstream.NvConnection;
@@ -183,20 +184,16 @@ public class GameMenuFragment extends BaseGameMenuDialog implements View.OnClick
                     }
                     switch (index){
                         case 0://注销
-                            sendKeys(new short[]{KeyboardTranslator.VK_LWIN, KeyboardTranslator.VK_X});
-                            new Handler().postDelayed((() -> sendKeys(new short[]{KeyboardTranslator.VK_U, KeyboardTranslator.VK_I})), 200);
+                            energie(EnergieBefehl.Art.ABMELDEN, title);
                             break;
                         case 1://关机
-                            sendKeys(new short[]{KeyboardTranslator.VK_LWIN, KeyboardTranslator.VK_X});
-                            new Handler().postDelayed((() -> sendKeys(new short[]{KeyboardTranslator.VK_U, KeyboardTranslator.VK_U})), 200);
+                            energie(EnergieBefehl.Art.HERUNTERFAHREN, title);
                             break;
                         case 2://睡眠
-                            sendKeys(new short[]{KeyboardTranslator.VK_LWIN, KeyboardTranslator.VK_X});
-                            new Handler().postDelayed((() -> sendKeys(new short[]{KeyboardTranslator.VK_U, KeyboardTranslator.VK_S})), 200);
+                            energie(EnergieBefehl.Art.ENERGIE_SPAREN, title);
                             break;
                         case 3://重启
-                            sendKeys(new short[]{KeyboardTranslator.VK_LWIN, KeyboardTranslator.VK_X});
-                            new Handler().postDelayed((() -> sendKeys(new short[]{KeyboardTranslator.VK_U, KeyboardTranslator.VK_R})), 200);
+                            energie(EnergieBefehl.Art.NEUSTART, title);
                             break;
                         case 4://任务管理器
                             sendKeys(new short[]{KeyboardTranslator.VK_LCONTROL, KeyboardTranslator.VK_LSHIFT, KeyboardTranslator.VK_ESCAPE});
@@ -619,6 +616,15 @@ public class GameMenuFragment extends BaseGameMenuDialog implements View.OnClick
             default:
                 return 0;
         }
+    }
+
+    private void energie(EnergieBefehl.Art art, String titel) {
+        if (game == null) {
+            return;
+        }
+        EnergieBefehl.ausfuehren(game, conn,
+                game.getIntent().getStringExtra(Game.EXTRA_PC_UUID),
+                game.getIntent().getStringExtra(Game.EXTRA_HOST), art, titel);
     }
 
     public void sendKeys(short[] keys) {
