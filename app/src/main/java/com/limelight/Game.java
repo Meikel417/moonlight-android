@@ -1074,7 +1074,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 //            }
 //        }
         //鼠标触控模式
-        String mouseModel=PreferenceManager.getDefaultSharedPreferences(this).getString("mouse_model_list_axi", "0");
+        String mouseModel=PreferenceManager.getDefaultSharedPreferences(this).getString("mouse_model_list_axi", "2");
         switchMouseModel(Integer.parseInt(mouseModel));
 
         if (prefConfig.onscreenController) {

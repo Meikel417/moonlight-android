@@ -282,7 +282,7 @@
             android:summary="Wähle einen Mausmodus; Multitouch braucht Sunshine~"
             android:entries="@array/mouse_model_names_axi"
             android:entryValues="@array/mouse_model_values_axi"
-            android:defaultValue="0" />
+            android:defaultValue="2" />
 
         <CheckBoxPreference
             android:key="checkbox_touch_stutter_compatibility"
