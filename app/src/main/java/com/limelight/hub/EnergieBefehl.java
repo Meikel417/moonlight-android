@@ -86,7 +86,9 @@ public final class EnergieBefehl {
         }
         Handler h = new Handler(Looper.getMainLooper());
         GameMenuFragment.sendKeys(conn, new short[]{KeyboardTranslator.VK_LWIN, KeyboardTranslator.VK_R});
-        h.postDelayed(() -> conn.sendUtf8Text(art.windowsBefehl), 700);
-        h.postDelayed(() -> GameMenuFragment.sendKeys(conn, new short[]{KeyboardTranslator.VK_RETURN}), 1200);
+        // Das Ausführen-Fenster braucht über den Stream manchmal über eine Sekunde, bis es den
+        // Fokus hat. Vorher getippter Text geht verloren, deshalb großzügig warten.
+        h.postDelayed(() -> conn.sendUtf8Text(art.windowsBefehl), 1800);
+        h.postDelayed(() -> GameMenuFragment.sendKeys(conn, new short[]{KeyboardTranslator.VK_RETURN}), 2800);
     }
 }
