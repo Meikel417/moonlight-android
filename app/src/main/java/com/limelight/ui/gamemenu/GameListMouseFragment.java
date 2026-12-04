@@ -50,13 +50,21 @@ public class GameListMouseFragment extends BaseGameMenuDialog {
             }
         });
         String[] strings=getResources().getStringArray(R.array.mouse_model_names_axi);
+        // Gekürzt: nur Multitouch (0), Touchpad (2) und PC-Mauszeiger (Extra-Eintrag 3).
+        // Original-Indizes werden an onClick.click weitergegeben, damit GameMenuFragment
+        // unverändert korrekt bleibt (mouseModeCount-Vergleich etc.).
+        int[] originalIndizes = {0, 2, strings.length + 2};
         List<GameMenuQuickBean> gameMenus=new ArrayList<>();
-        for (int i = 0; i < strings.length; i++) {
-            gameMenus.add(new GameMenuQuickBean(strings[i],null));
+        for (int i = 0; i < originalIndizes.length; i++) {
+            int orig = originalIndizes[i];
+            String name;
+            if (orig < strings.length) {
+                name = strings[orig];
+            } else {
+                name = "PC-Mauszeiger ein-/ausblenden";
+            }
+            gameMenus.add(new GameMenuQuickBean(name, null, orig));
         }
-        gameMenus.add(new GameMenuQuickBean("Lokale Maus umschalten (externe Maus nötig)",null));
-        gameMenus.add(new GameMenuQuickBean("Mausmodus für Remote-Desktop (vorher auf normalen Mausmodus umstellen)",null));
-        gameMenus.add(new GameMenuQuickBean("PC-Mauszeiger ein-/ausblenden",null));
         GameMenuQuickKeyboardAdapter adapter=new GameMenuQuickKeyboardAdapter(getActivity(),gameMenus);
         adapter.setType(1);
         lv_menu.setAdapter(adapter);
@@ -65,7 +73,8 @@ public class GameListMouseFragment extends BaseGameMenuDialog {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
                 if(onClick!=null){
-                    onClick.click(gameMenus.get(position).getName(),position);
+                    // Original-Index statt Listenposition, damit GameMenuFragment korrekt bleibt
+                    onClick.click(gameMenus.get(position).getName(), gameMenus.get(position).getOriginalIndex());
                 }
             }
         });

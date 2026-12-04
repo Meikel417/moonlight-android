@@ -8,6 +8,8 @@ package com.limelight.ui.gamemenu.bean;
 public class GameMenuQuickBean {
     private String name;
     private short[] datas;
+    // Original-Index aus der Mausliste (für GameMenuFragment)
+    private int originalIndex;
 
     private int code;
 
@@ -67,6 +69,12 @@ public class GameMenuQuickBean {
         this.datas = datas;
     }
 
+    public GameMenuQuickBean(String name, short[] datas, int originalIndex) {
+        this.name = name;
+        this.datas = datas;
+        this.originalIndex = originalIndex;
+    }
+
     public GameMenuQuickBean(String name, int code, String desc, int btnType, boolean switchMode) {
         this.name = name;
         this.code = code;
@@ -101,6 +109,10 @@ public class GameMenuQuickBean {
 
     public short[] getDatas() {
         return datas;
+    }
+
+    public int getOriginalIndex() {
+        return originalIndex;
     }
 
     public void setDatas(short[] datas) {
