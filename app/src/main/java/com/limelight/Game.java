@@ -1074,8 +1074,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 //            }
 //        }
         //鼠标触控模式
+        // Immer im Touchpad-Modus starten, gespeicherter Wert wird ignoriert
+        // (der Nutzer hat dort noch einen alten Wert aus einer frueheren Version).
         String mouseModel=PreferenceManager.getDefaultSharedPreferences(this).getString("mouse_model_list_axi", "2");
-        switchMouseModel(Integer.parseInt(mouseModel));
+        switchMouseModel(com.limelight.hub.MausStart.startModus(mouseModel));
 
         if (prefConfig.onscreenController) {
             // create virtual onscreen controller
