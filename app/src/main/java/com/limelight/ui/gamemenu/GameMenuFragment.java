@@ -6,6 +6,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.Button;
@@ -16,6 +17,7 @@ import com.limelight.Game;
 import com.limelight.R;
 import com.limelight.binding.input.KeyboardTranslator;
 import com.limelight.hub.EnergieBefehl;
+import com.limelight.hub.HubDienst;
 import com.limelight.binding.input.virtual_controller.VirtualController;
 import com.limelight.binding.input.virtual_controller.keyboard.KeyBoardController;
 import com.limelight.nvstream.NvConnection;
@@ -64,6 +66,8 @@ public class GameMenuFragment extends BaseGameMenuDialog implements View.OnClick
 
     private Button btn_virtual_mouse;
 
+    private Button btn_monitor_wechsel;
+
     private TextView tx_title_battery;
 
     private Button btn_mic;
@@ -80,6 +84,7 @@ public class GameMenuFragment extends BaseGameMenuDialog implements View.OnClick
         btn_gamepad_mouse=v.findViewById(R.id.btn_gamepad_mouse);
         btn_screen_move=v.findViewById(R.id.btn_screen_move);
         btn_virtual_mouse=v.findViewById(R.id.btn_virtual_mouse);
+        btn_monitor_wechsel=v.findViewById(R.id.btn_monitor_wechsel);
         if(game!=null){
             btn_performance.setBackgroundResource(game.prefConfig.enablePerfOverlay?R.drawable.ic_game_menu_btn_green_selector:R.drawable.ic_game_menu_btn_selector);
             btn_game_pad.setBackgroundResource(game.prefConfig.onscreenController?R.drawable.ic_game_menu_btn_green_selector:R.drawable.ic_game_menu_btn_selector);
@@ -119,6 +124,7 @@ public class GameMenuFragment extends BaseGameMenuDialog implements View.OnClick
         v.findViewById(R.id.bt_other_setting).setOnClickListener(this);
         v.findViewById(R.id.btn_soft_function).setOnClickListener(this);
         btn_virtual_mouse.setOnClickListener(this);
+        btn_monitor_wechsel.setOnClickListener(this);
 
         v.findViewById(R.id.btn_performance).setOnLongClickListener(new View.OnLongClickListener() {
             @Override
@@ -156,6 +162,11 @@ public class GameMenuFragment extends BaseGameMenuDialog implements View.OnClick
                 game.toggleVirtualMouse();
             }
             dismiss();
+            return;
+        }
+
+        if (v.getId() == R.id.btn_monitor_wechsel) {
+            monitorWechseln();
             return;
         }
 
@@ -625,6 +636,44 @@ public class GameMenuFragment extends BaseGameMenuDialog implements View.OnClick
         EnergieBefehl.ausfuehren(game, conn,
                 game.getIntent().getStringExtra(Game.EXTRA_PC_UUID),
                 game.getIntent().getStringExtra(Game.EXTRA_HOST), art, titel);
+    }
+
+    /** Monitor 1 ⇄ 2 am PC umschalten. Sunshine startet am PC neu, daher Neuverbindung. */
+    private void monitorWechseln() {
+        if (game == null) {
+            return;
+        }
+        final String uuid = game.getIntent().getStringExtra(Game.EXTRA_PC_UUID);
+        final String host = game.getIntent().getStringExtra(Game.EXTRA_HOST);
+        new Thread(() -> {
+            HubDienst dienst = uuid != null ? new HubDienst(game, uuid, host) : null;
+            if (dienst == null || !dienst.gekoppelt()) {
+                game.runOnUiThread(() -> Toast.makeText(game,
+                        game.getString(R.string.hub_monitor_fehler), Toast.LENGTH_SHORT).show());
+                return;
+            }
+            String monitor;
+            try {
+                monitor = dienst.monitorWechseln();
+            } catch (HubDienst.Fehler e) {
+                game.runOnUiThread(() -> Toast.makeText(game,
+                        game.getString(R.string.hub_monitor_fehler), Toast.LENGTH_SHORT).show());
+                return;
+            }
+            final String name = monitor;
+            game.runOnUiThread(() -> {
+                Toast.makeText(game,
+                        game.getString(R.string.hub_monitor_gewechselt, name),
+                        Toast.LENGTH_SHORT).show();
+                // Sunshine startet am PC neu, daher neu verbinden:
+                // aktuelle Activity beenden und nach 6 s den Stream neu starten.
+                final Intent neu = new Intent(game.getIntent());
+                neu.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                game.finish();
+                new Handler(Looper.getMainLooper()).postDelayed(() ->
+                        game.getApplicationContext().startActivity(neu), 6000);
+            });
+        }).start();
     }
 
     public void sendKeys(short[] keys) {

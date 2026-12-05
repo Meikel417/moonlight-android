@@ -20,7 +20,7 @@
             android:layout_weight="1"
             android:gravity="center"
             android:layout_height="wrap_content">
-            <Button
+            <Button android:visibility="gone"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:drawableTop="@drawable/ic_axi_menu"
@@ -55,7 +55,7 @@
             android:layout_weight="1"
             android:gravity="center"
             android:layout_height="wrap_content">
-            <Button
+            <Button android:visibility="gone"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:drawableTop="@drawable/ic_axi_desktop"
@@ -72,7 +72,7 @@
             android:layout_weight="1"
             android:gravity="center"
             android:layout_height="wrap_content">
-            <Button
+            <Button android:visibility="gone"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:drawableTop="@drawable/ic_axi_window"
@@ -222,7 +222,7 @@
             android:layout_margin="5dp"
             android:orientation="horizontal">
 
-            <Button
+            <Button android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:layout_marginRight="5dp"
@@ -236,7 +236,7 @@
                 android:text="Virtueller Controller"
                 android:textSize="11dp" />
 
-            <Button
+            <Button android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:layout_marginRight="5dp"
@@ -250,7 +250,7 @@
                 android:text="Virtuelle Tasten"
                 android:textSize="11dp" />
 
-            <Button
+            <Button android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:layout_marginRight="5dp"
@@ -325,8 +325,21 @@
                 android:padding="4dp"
                 android:id="@+id/btn_virtual_mouse"
                 android:text="@string/game_menu_enable_virtual_mouse"
-                android:textSize="10dp" />
+                android:textSize="10dp"
+                android:visibility="gone" />
             <Button
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/ic_game_menu_btn_selector"
+                android:drawablePadding="4dp"
+                android:drawableTop="@drawable/ic_axi_mouse"
+                android:gravity="center"
+                android:padding="4dp"
+                android:id="@+id/btn_monitor_wechsel"
+                android:text="@string/hub_monitor_wechsel"
+                android:textSize="10dp" />
+            <Button android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
@@ -369,7 +382,7 @@
                 android:text="Maus und Touch"
                 android:textSize="11dp" />
 
-            <Button
+            <Button android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
@@ -383,7 +396,7 @@
                 android:id="@+id/bt_quick_list"
                 android:textSize="11dp" />
 
-            <Button
+            <Button android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
@@ -411,7 +424,7 @@
                 android:text="Anzeige"
                 android:textSize="11dp" />
 
-            <Button
+            <Button android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
@@ -425,7 +438,7 @@
                 android:text="Peripherie"
                 android:textSize="11dp" />
 
-            <Button
+            <Button android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
@@ -439,7 +452,7 @@
                 android:text="Audio-Vibration"
                 android:textSize="11dp" />
 
-            <Button
+            <Button android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
@@ -453,7 +466,7 @@
                 android:text="Touch-Empfindlichkeit"
                 android:textSize="11dp" />
 
-            <Button
+            <Button android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"

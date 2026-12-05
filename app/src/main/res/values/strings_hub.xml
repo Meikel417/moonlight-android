@@ -99,4 +99,7 @@
     <string name="hub_werkzeuge_entkoppeln_frage">Kopplung mit %1$s auf diesem Handy löschen?</string>
     <string name="hub_werkzeuge_fehler">Hat nicht geklappt</string>
     <string name="hub_werkzeuge_nicht_erreichbar_tipp">Der PC muss an sein und Hub-Dienst.exe einmal eingerichtet haben. Unterwegs Tailscale einschalten.</string>
+    <string name="hub_monitor_wechsel">Monitor 1 ⇄ 2</string>
+    <string name="hub_monitor_fehler">Monitor-Wechsel: PC-Dienst nicht erreichbar</string>
+    <string name="hub_monitor_gewechselt">Monitor gewechselt (%1$s) – verbinde neu …</string>
 </resources>

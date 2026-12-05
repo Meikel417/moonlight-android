@@ -125,6 +125,11 @@ public final class HubDienst {
         rufe("POST", "/befehl", objekt("id", id), true);
     }
 
+    /** Monitor 1 ⇄ 2 am PC umschalten. Gibt den Namen des neuen Monitors zurück. */
+    public String monitorWechseln() throws Fehler {
+        return rufe("POST", "/monitor/wechseln", new JSONObject(), true).optString("monitor", "");
+    }
+
     public String zwischenablageHolen() throws Fehler {
         return rufe("GET", "/zwischenablage", null, true).optString("text", "");
     }
