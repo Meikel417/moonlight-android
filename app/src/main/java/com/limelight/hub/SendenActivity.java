@@ -30,7 +30,8 @@ public class SendenActivity extends Activity {
     public static final String EXTRA_PC_NAME = "pc_name";
 
     private static final int ANFRAGE_DATEIEN = 4712;
-    private static final String[] DATEI_TYPEN = {"application/pdf", "image/jpeg", "image/png"};
+    private static final String[] DATEI_TYPEN = {"application/pdf", "image/jpeg", "image/png",
+            "application/zip", "application/x-zip-compressed"};
 
     private String pcUuid;
     private String pcName;
@@ -143,6 +144,10 @@ public class SendenActivity extends Activity {
             final int gesamt = namen.size();
             final List<String> fehlgeschlagen = new ArrayList<>();
             int gesendet = 0;
+            // ZIP-Dateien: wie viele Dateien der PC daraus abgelegt bzw. übersprungen hat
+            int zipGesendet = 0;
+            int zipAbgelegt = 0;
+            int zipUebersprungen = 0;
             HubDienst dienst = dienst();
             if (dienst != null) {
                 for (int i = 0; i < gesamt; i++) {
@@ -150,22 +155,31 @@ public class SendenActivity extends Activity {
                     runOnUiThread(() -> warte.setMessage(
                             getString(R.string.hub_senden_fortschritt, nr + 1, gesamt, namen.get(nr))));
                     try {
-                        dienst.dateiSenden(namen.get(i), daten.get(i));
+                        UploadErgebnis ergebnis = dienst.dateiSenden(namen.get(i), daten.get(i));
                         gesendet++;
+                        if (DateiRegeln.istZip(namen.get(i))) {
+                            zipGesendet++;
+                            zipAbgelegt += ergebnis.namen.size();
+                            zipUebersprungen += ergebnis.uebersprungen.size();
+                        }
                     } catch (Exception e) {
                         fehlgeschlagen.add(namen.get(i));
                     }
                 }
             }
             final int ok = gesendet;
+            final int zipAnzahl = zipGesendet;
+            final int zipDateien = zipAbgelegt;
+            final int zipWeg = zipUebersprungen;
             runOnUiThread(() -> {
                 warte.dismiss();
-                ergebnisZeige(ok, fehler, fehlgeschlagen, dienst == null);
+                ergebnisZeige(ok, fehler, fehlgeschlagen, dienst == null, zipAnzahl, zipDateien, zipWeg);
             });
         }).start();
     }
 
-    private void ergebnisZeige(int gesendet, List<String> uebersprungen, List<String> fehlgeschlagen, boolean keinPc) {
+    private void ergebnisZeige(int gesendet, List<String> uebersprungen, List<String> fehlgeschlagen, boolean keinPc,
+                               int zipAnzahl, int zipDateien, int zipUebersprungen) {
         if (keinPc) {
             meldungUndBeenden(R.string.hub_senden_kein_pc);
             return;
@@ -173,6 +187,12 @@ public class SendenActivity extends Activity {
         StringBuilder text = new StringBuilder();
         if (gesendet > 0) {
             text.append(getString(R.string.hub_senden_gesendet, gesendet));
+        }
+        if (zipAnzahl > 0) {
+            if (text.length() > 0) {
+                text.append("\n");
+            }
+            text.append(getString(R.string.hub_senden_zip, zipDateien, zipUebersprungen));
         }
         if (!uebersprungen.isEmpty()) {
             if (text.length() > 0) {
@@ -268,7 +288,9 @@ public class SendenActivity extends Activity {
             }
             String endung = "application/pdf".equals(typ) ? ".pdf"
                     : "image/jpeg".equals(typ) ? ".jpg"
-                    : "image/png".equals(typ) ? ".png" : null;
+                    : "image/png".equals(typ) ? ".png"
+                    : ("application/zip".equals(typ) || "application/x-zip-compressed".equals(typ)) ? ".zip"
+                    : null;
             if (endung != null) {
                 name = (name == null || name.trim().isEmpty() ? "dokument" : name.trim()) + endung;
             }

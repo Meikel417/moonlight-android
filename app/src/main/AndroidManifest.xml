@@ -158,7 +158,7 @@
             android:theme="@style/HubTheme"
             android:screenOrientation="portrait"
             android:resizeableActivity="true" />
-        <!-- Teilen-Ziel „An PC-Ablage“: Dokumente (PDF/JPG/PNG) an den PC senden -->
+        <!-- Teilen-Ziel „An PC-Ablage“: Dokumente (PDF/JPG/PNG/ZIP) an den PC senden -->
         <activity
             android:name=".hub.SendenActivity"
             android:exported="true"
@@ -172,6 +172,8 @@
                 <data android:mimeType="application/pdf" />
                 <data android:mimeType="image/jpeg" />
                 <data android:mimeType="image/png" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
@@ -179,6 +181,8 @@
                 <data android:mimeType="application/pdf" />
                 <data android:mimeType="image/jpeg" />
                 <data android:mimeType="image/png" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
             </intent-filter>
         </activity>
         <!-- Small hack to support launcher shortcuts without relaunching over and over again when the back button is pressed -->
