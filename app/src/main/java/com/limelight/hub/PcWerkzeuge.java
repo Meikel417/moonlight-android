@@ -123,6 +123,9 @@ final class PcWerkzeuge {
         eintraege.add(activity.getString(R.string.hub_werkzeuge_ablage_holen));
         eintraege.add(activity.getString(R.string.hub_werkzeuge_ablage_senden));
         eintraege.add(activity.getString(R.string.hub_werkzeuge_dokument_senden));
+        eintraege.add(activity.getString(R.string.hub_werkzeuge_ablage_bestaetigen));
+        eintraege.add(activity.getString(R.string.hub_werkzeuge_papierkorb));
+        eintraege.add(activity.getString(R.string.hub_werkzeuge_dokumente));
         eintraege.add(activity.getString(R.string.hub_werkzeuge_entkoppeln));
 
         new AlertDialog.Builder(activity)
@@ -136,6 +139,12 @@ final class PcWerkzeuge {
                         ablageSenden(dienst);
                     } else if (w == holen + 2) {
                         dokumentSenden(pc);
+                    } else if (w == holen + 3) {
+                        ablageBestaetigen(pc);
+                    } else if (w == holen + 4) {
+                        papierkorb(pc);
+                    } else if (w == holen + 5) {
+                        dokumente(pc);
                     } else {
                         entkoppeln(pc, dienst);
                     }
@@ -197,6 +206,30 @@ final class PcWerkzeuge {
         Intent i = new Intent(activity, SendenActivity.class);
         i.putExtra(SendenActivity.EXTRA_PC_UUID, pc.uuid);
         i.putExtra(SendenActivity.EXTRA_PC_NAME, pc.name);
+        activity.startActivity(i);
+    }
+
+    /** „Ablage bestätigen“: wartende Dokumente ablegen. */
+    private void ablageBestaetigen(ComputerDetails pc) {
+        Intent i = new Intent(activity, AblageActivity.class);
+        i.putExtra(AblageActivity.EXTRA_PC_UUID, pc.uuid);
+        i.putExtra(AblageActivity.EXTRA_PC_NAME, pc.name);
+        activity.startActivity(i);
+    }
+
+    /** „Mail-Papierkorb“: Mails mit Dokumenten aus dem Papierkorb. */
+    private void papierkorb(ComputerDetails pc) {
+        Intent i = new Intent(activity, PapierkorbActivity.class);
+        i.putExtra(PapierkorbActivity.EXTRA_PC_UUID, pc.uuid);
+        i.putExtra(PapierkorbActivity.EXTRA_PC_NAME, pc.name);
+        activity.startActivity(i);
+    }
+
+    /** „Dokumente“: abgelegte Dokumente im Ordner durchstöbern. */
+    private void dokumente(ComputerDetails pc) {
+        Intent i = new Intent(activity, DokumenteActivity.class);
+        i.putExtra(DokumenteActivity.EXTRA_PC_UUID, pc.uuid);
+        i.putExtra(DokumenteActivity.EXTRA_PC_NAME, pc.name);
         activity.startActivity(i);
     }
 

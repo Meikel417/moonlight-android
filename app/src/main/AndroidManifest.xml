@@ -135,6 +135,12 @@
             android:screenOrientation="portrait"
             android:resizeableActivity="true" />
         <activity
+            android:name=".hub.AblageActivity"
+            android:exported="false"
+            android:theme="@style/HubTheme"
+            android:screenOrientation="portrait"
+            android:resizeableActivity="true" />
+        <activity
             android:name=".hub.ChatActivity"
             android:exported="false"
             android:theme="@style/HubTheme"

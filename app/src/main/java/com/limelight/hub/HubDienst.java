@@ -243,6 +243,77 @@ public final class HubDienst {
         throw new Fehler("Hub-Dienst nicht erreichbar. Läuft er auf dem PC?", false, true);
     }
 
+    // ---------------------------------------------------------------- Ablage
+
+    /** Wartende Dokumente aus der PC-Ablage (GET /ablage). */
+    public List<AblageDaten.AblageEintrag> ablages() throws Fehler {
+        return AblageDaten.ablagesParsen(rufe("GET", "/ablage", null, true).toString());
+    }
+
+    /** Ein Dokument mit (ggf. geändertem) Namen ablegen (POST /ablage/&lt;id&gt;). */
+    public void ablageBestaetigen(String id, String name) throws Fehler {
+        rufe("POST", "/ablage/" + urlCodiere(id), objekt("name", name), true);
+    }
+
+    /** Mehrere Dokumente auf einmal ablegen (POST /ablage). */
+    public void ablagesBestaetigen(List<String> ids, List<String> namen) throws Fehler {
+        JSONArray eintraege = new JSONArray();
+        for (int i = 0; i < ids.size(); i++) {
+            JSONObject e = new JSONObject();
+            try {
+                e.put("id", ids.get(i));
+                e.put("name", namen.get(i));
+            } catch (Exception ignored) {
+            }
+            eintraege.put(e);
+        }
+        JSONObject o = new JSONObject();
+        try {
+            o.put("eintraege", eintraege);
+        } catch (Exception ignored) {
+        }
+        rufe("POST", "/ablage", o, true);
+    }
+
+    /** Ein Dokument verwerfen (POST /ablage/&lt;id&gt;/verwerfen). */
+    public void ablageVerwerfen(String id) throws Fehler {
+        rufe("POST", "/ablage/" + urlCodiere(id) + "/verwerfen", null, true);
+    }
+
+    /** PDF-Bytes eines wartenden Dokuments (GET /ablage/&lt;id&gt;/pdf). */
+    public byte[] ablagePdf(String id) throws Fehler {
+        String token = prefs().getString("token_" + pc.uuid, null);
+        if (token == null) {
+            throw new Fehler("Noch nicht gekoppelt", true, false);
+        }
+        List<String> adressen = adressen();
+        if (adressen.isEmpty()) {
+            throw new Fehler("Keine Adresse für diesen PC bekannt", false, true);
+        }
+        for (String adresse : adressen) {
+            String host = adresse.contains(":") ? "[" + adresse + "]" : adresse;
+            String url = "http://" + host + ":" + PORT + "/ablage/" + urlCodiere(id) + "/pdf";
+            Request req = new Request.Builder()
+                    .url(url)
+                    .header("Authorization", "Bearer " + token)
+                    .build();
+            try (Response resp = CLIENT.newCall(req).execute()) {
+                prefs().edit().putString("adresse_" + pc.uuid, adresse).apply();
+                if (resp.code() == 401) {
+                    entkoppeln();
+                    throw new Fehler("Der PC kennt dieses Handy nicht mehr, bitte neu koppeln", true, false);
+                }
+                if (!resp.isSuccessful()) {
+                    throw new Fehler("Fehler " + resp.code(), false, false);
+                }
+                return resp.body() != null ? resp.body().bytes() : new byte[0];
+            } catch (java.io.IOException e) {
+                // Nächste Adresse probieren
+            }
+        }
+        throw new Fehler("Hub-Dienst nicht erreichbar. Läuft er auf dem PC?", false, true);
+    }
+
     // ---------------------------------------------------------------- Technik
 
     /** URL-kodiert ein Pfad- oder Query-Element (z. B. Chat-ID, Suchbegriff). */

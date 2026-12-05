@@ -132,4 +132,24 @@
     <string name="hub_senden_gesendet">%1$d gesendet</string>
     <string name="hub_senden_uebersprungen">%1$d übersprungen (falscher Typ)</string>
     <string name="hub_senden_fehlgeschlagen">%1$d fehlgeschlagen</string>
+
+    <!-- Ablage bestätigen -->
+    <string name="hub_ablage_titel">Ablage bestätigen</string>
+    <string name="hub_ablage_leer">Keine wartenden Dokumente.</string>
+    <string name="hub_ablage_alle">Alle ablegen</string>
+    <string name="hub_ablage_aktualisieren">Aktualisieren</string>
+    <string name="hub_ablage_pdf">PDF ansehen</string>
+    <string name="hub_ablage_verwerfen">Verwerfen</string>
+    <string name="hub_ablage_verwerfen_frage">„%1$s“ verwerfen? Das Dokument wird gelöscht.</string>
+    <string name="hub_ablage_verworfen">Verworfen</string>
+    <string name="hub_ablage_abgelegt">%1$d abgelegt</string>
+    <string name="hub_ablage_keine_angehakt">Keine Dokumente angehakt</string>
+    <string name="hub_ablage_verbinde">Verbinde mit dem PC…</string>
+    <string name="hub_ablage_nicht_erreichbar_tipp">Der PC muss an sein und Hub-Dienst.exe einmal eingerichtet haben. Unterwegs Tailscale einschalten.</string>
+    <string name="hub_ablage_pdf_fehler">PDF konnte nicht geladen werden</string>
+
+    <!-- Neue Werkzeuge -->
+    <string name="hub_werkzeuge_ablage_bestaetigen">📁 Ablage bestätigen</string>
+    <string name="hub_werkzeuge_papierkorb">🗑️ Mail-Papierkorb</string>
+    <string name="hub_werkzeuge_dokumente">📂 Dokumente</string>
 </resources>
