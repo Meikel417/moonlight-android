@@ -146,8 +146,9 @@ public class SendenActivity extends Activity {
             HubDienst dienst = dienst();
             if (dienst != null) {
                 for (int i = 0; i < gesamt; i++) {
+                    final int nr = i;
                     runOnUiThread(() -> warte.setMessage(
-                            getString(R.string.hub_senden_fortschritt, i + 1, gesamt, namen.get(i))));
+                            getString(R.string.hub_senden_fortschritt, nr + 1, gesamt, namen.get(nr))));
                     try {
                         dienst.dateiSenden(namen.get(i), daten.get(i));
                         gesendet++;
