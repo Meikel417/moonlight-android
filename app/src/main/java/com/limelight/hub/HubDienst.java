@@ -199,6 +199,12 @@ public final class HubDienst {
      * und bei ZIP-Dateien die abgelegten und übersprungenen Namen.
      */
     public UploadErgebnis dateiSenden(String name, byte[] daten) throws Fehler {
+        return dateiSenden(name, daten, null);
+    }
+
+    /** Wie {@link #dateiSenden(String, byte[])}, meldet den Sendefortschritt (fortschritt darf null sein). */
+    public UploadErgebnis dateiSenden(String name, byte[] daten, FortschrittKoerper.Fortschritt fortschritt)
+            throws Fehler {
         String token = prefs().getString("token_" + pc.uuid, null);
         if (token == null) {
             throw new Fehler("Noch nicht gekoppelt", true, false);
@@ -210,7 +216,7 @@ public final class HubDienst {
         if (adressen.isEmpty()) {
             throw new Fehler("Keine Adresse für diesen PC bekannt", false, true);
         }
-        RequestBody body = RequestBody.create(daten, ROH);
+        RequestBody body = new FortschrittKoerper(daten, ROH, fortschritt);
         for (String adresse : adressen) {
             String host = adresse.contains(":") ? "[" + adresse + "]" : adresse;
             String url = "http://" + host + ":" + PORT + "/datei";

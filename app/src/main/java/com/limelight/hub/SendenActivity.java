@@ -121,8 +121,15 @@ public class SendenActivity extends Activity {
 
     // ---------------------------------------------------------------- Laden und Senden
 
+    @SuppressWarnings("deprecation")
     private void ladeUndSende(final List<Uri> uries) {
-        final ProgressDialog warte = ProgressDialog.show(this, null, getString(R.string.hub_senden_lade), true, false);
+        final ProgressDialog warte = new ProgressDialog(this);
+        warte.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+        warte.setMax(100);
+        warte.setCancelable(false);
+        warte.setIndeterminate(true);
+        warte.setMessage(getString(R.string.hub_senden_lade));
+        warte.show();
         new Thread(() -> {
             final List<String> namen = new ArrayList<>();
             final List<byte[]> daten = new ArrayList<>();
@@ -152,10 +159,28 @@ public class SendenActivity extends Activity {
             if (dienst != null) {
                 for (int i = 0; i < gesamt; i++) {
                     final int nr = i;
-                    runOnUiThread(() -> warte.setMessage(
-                            getString(R.string.hub_senden_fortschritt, nr + 1, gesamt, namen.get(nr))));
+                    final String dname = namen.get(i);
+                    runOnUiThread(() -> {
+                        warte.setIndeterminate(false);
+                        warte.setProgress(0);
+                        warte.setMessage(getString(R.string.hub_senden_fortschritt, nr + 1, gesamt, dname));
+                    });
                     try {
-                        UploadErgebnis ergebnis = dienst.dateiSenden(namen.get(i), daten.get(i));
+                        UploadErgebnis ergebnis = dienst.dateiSenden(dname, daten.get(nr),
+                                (bytes, gesamtBytes) -> {
+                                    if (gesamtBytes <= 0) {
+                                        return;
+                                    }
+                                    final int prozent = (int) (bytes * 100 / gesamtBytes);
+                                    runOnUiThread(() -> {
+                                        warte.setProgress(prozent);
+                                        if (prozent >= 100) {
+                                            // Upload fertig, der PC speichert/entpackt noch
+                                            warte.setMessage(getString(R.string.hub_senden_verarbeite, dname));
+                                            warte.setIndeterminate(true);
+                                        }
+                                    });
+                                });
                         gesendet++;
                         if (DateiRegeln.istZip(namen.get(i))) {
                             zipGesendet++;
