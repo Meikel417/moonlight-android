@@ -40,7 +40,7 @@ public final class HubDienst {
     private static final OkHttpClient UPLOAD_CLIENT = new OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .writeTimeout(120, TimeUnit.SECONDS)
-            .readTimeout(120, TimeUnit.SECONDS)
+            .readTimeout(300, TimeUnit.SECONDS)
             .build();
 
     /** Fehler mit einem Text, den man direkt anzeigen kann. */
@@ -205,18 +205,28 @@ public final class HubDienst {
     /** Wie {@link #dateiSenden(String, byte[])}, meldet den Sendefortschritt (fortschritt darf null sein). */
     public UploadErgebnis dateiSenden(String name, byte[] daten, FortschrittKoerper.Fortschritt fortschritt)
             throws Fehler {
+        long laenge = daten == null ? 0 : daten.length;
+        return dateiSenden(name, laenge, () -> new java.io.ByteArrayInputStream(daten), fortschritt);
+    }
+
+    /**
+     * Wie {@link #dateiSenden(String, byte[])}, aber die Datei wird aus einem Stream gelesen
+     * (kein Komplettpuffer). laenge ist die exakte Größe in Byte (Content-Length).
+     */
+    public UploadErgebnis dateiSenden(String name, long laenge, StromKoerper.Quelle quelle,
+                                      FortschrittKoerper.Fortschritt fortschritt) throws Fehler {
         String token = prefs().getString("token_" + pc.uuid, null);
         if (token == null) {
             throw new Fehler("Noch nicht gekoppelt", true, false);
         }
-        if (daten == null || daten.length == 0) {
+        if (laenge <= 0) {
             throw new Fehler("Leere Datei", false, false);
         }
         List<String> adressen = adressen();
         if (adressen.isEmpty()) {
             throw new Fehler("Keine Adresse für diesen PC bekannt", false, true);
         }
-        RequestBody body = new FortschrittKoerper(daten, ROH, fortschritt);
+        RequestBody body = new StromKoerper(quelle, laenge, ROH, fortschritt);
         for (String adresse : adressen) {
             String host = adresse.contains(":") ? "[" + adresse + "]" : adresse;
             String url = "http://" + host + ":" + PORT + "/datei";
