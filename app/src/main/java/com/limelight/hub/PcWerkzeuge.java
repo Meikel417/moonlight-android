@@ -17,11 +17,26 @@ import android.widget.Toast;
 import com.limelight.R;
 import com.limelight.nvstream.http.ComputerDetails;
 
-import java.util.ArrayList;
 import java.util.List;
 
-/** Kachel „PC-Werkzeuge“: PC wählen, koppeln, Befehle und Zwischenablage. */
+/**
+ * Zwei Kacheln teilen sich diese Klasse: „Befehle“ (Knöpfe vom PC) und „PC-Werkzeuge“
+ * (Ablage, Dokumente, Zwischenablage, Entkoppeln). Beide wählen den PC über {@link PcVorwahl}.
+ */
 final class PcWerkzeuge {
+    /** Modus der Kachel „Befehle“: nur die Befehle des PCs. */
+    private static final int BEFEHLE = 0;
+    /** Modus der Kachel „PC-Werkzeuge“: Ablage, Dokumente, Zwischenablage, Entkoppeln. */
+    private static final int WERKZEUGE = 1;
+
+    private static final int WZ_ABLAGE_HOLEN = 0;
+    private static final int WZ_ABLAGE_SENDEN = 1;
+    private static final int WZ_DOKUMENT_SENDEN = 2;
+    private static final int WZ_ABLAGE_BESTAETIGEN = 3;
+    private static final int WZ_PAPIERKORB = 4;
+    private static final int WZ_DOKUMENTE = 5;
+    private static final int WZ_ENTKOPPELN = 6;
+
     private interface Arbeit<T> {
         T mache() throws HubDienst.Fehler;
     }
@@ -36,37 +51,63 @@ final class PcWerkzeuge {
         this.activity = activity;
     }
 
-    void oeffne(List<ComputerDetails> pcs) {
-        if (pcs.isEmpty()) {
+    /** Kachel „Befehle“. Langer Druck: anderen PC wählen. */
+    void oeffneBefehle(List<ComputerDetails> pcs, boolean anderenWaehlen) {
+        oeffne(pcs, BEFEHLE, anderenWaehlen);
+    }
+
+    /** Kachel „PC-Werkzeuge“. Langer Druck: anderen PC wählen. */
+    void oeffneWerkzeuge(List<ComputerDetails> pcs, boolean anderenWaehlen) {
+        oeffne(pcs, WERKZEUGE, anderenWaehlen);
+    }
+
+    private void oeffne(List<ComputerDetails> pcs, int modus, boolean anderenWaehlen) {
+        PcVorwahl.Ergebnis<ComputerDetails> wahl = anderenWaehlen
+                ? PcVorwahl.andere(pcs, PcWerkzeuge::istOnline)
+                : PcVorwahl.antippen(pcs, PcWerkzeuge::istOnline);
+        if (wahl.direkt != null) {
+            start(wahl.direkt, modus);
+            return;
+        }
+        final List<ComputerDetails> auswahl = wahl.auswahl;
+        if (auswahl.isEmpty()) {
             Toast.makeText(activity, R.string.hub_werkzeuge_kein_pc, Toast.LENGTH_LONG).show();
             return;
         }
-        if (pcs.size() == 1) {
-            start(pcs.get(0));
-            return;
-        }
-        String[] namen = new String[pcs.size()];
-        for (int i = 0; i < pcs.size(); i++) {
-            namen[i] = pcs.get(i).name;
+        String[] namen = new String[auswahl.size()];
+        for (int i = 0; i < auswahl.size(); i++) {
+            namen[i] = auswahl.get(i).name;
         }
         new AlertDialog.Builder(activity)
                 .setTitle(R.string.hub_werkzeuge_pc_waehlen)
-                .setItems(namen, (d, w) -> start(pcs.get(w)))
+                .setItems(namen, (d, w) -> start(auswahl.get(w), modus))
                 .show();
     }
 
-    private void start(ComputerDetails pc) {
+    private static boolean istOnline(ComputerDetails pc) {
+        return pc.state == ComputerDetails.State.ONLINE;
+    }
+
+    private void start(ComputerDetails pc, int modus) {
         HubDienst dienst = new HubDienst(activity, pc);
         if (dienst.gekoppelt()) {
+            zeigeModus(pc, dienst, modus);
+        } else {
+            frageCode(pc, dienst, null, modus);
+        }
+    }
+
+    private void zeigeModus(ComputerDetails pc, HubDienst dienst, int modus) {
+        if (modus == BEFEHLE) {
             zeigeBefehle(pc, dienst);
         } else {
-            frageCode(pc, dienst, null);
+            zeigeWerkzeuge(pc, dienst);
         }
     }
 
     // ---------------------------------------------------------------- Koppeln
 
-    private void frageCode(ComputerDetails pc, HubDienst dienst, String hinweis) {
+    private void frageCode(ComputerDetails pc, HubDienst dienst, String hinweis, int modus) {
         EditText eingabe = new EditText(activity);
         eingabe.setInputType(InputType.TYPE_CLASS_NUMBER);
         eingabe.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
@@ -93,8 +134,8 @@ final class PcWerkzeuge {
                         return Boolean.TRUE;
                     }, ok -> {
                         Toast.makeText(activity, R.string.hub_werkzeuge_gekoppelt, Toast.LENGTH_SHORT).show();
-                        zeigeBefehle(pc, dienst);
-                    }, fehler -> frageCode(pc, dienst, fehler.getMessage()));
+                        zeigeModus(pc, dienst, modus);
+                    }, fehler -> frageCode(pc, dienst, fehler.getMessage(), modus));
                 })
                 .setNegativeButton(R.string.hub_abbrechen, null)
                 .show();
@@ -104,53 +145,78 @@ final class PcWerkzeuge {
 
     private void zeigeBefehle(ComputerDetails pc, HubDienst dienst) {
         imHintergrund(R.string.hub_werkzeuge_verbinde, dienst::befehle,
-                befehle -> zeigeMenue(pc, dienst, befehle),
+                befehle -> zeigeBefehlListe(pc, dienst, befehle),
                 fehler -> {
                     if (fehler.nichtGekoppelt) {
-                        frageCode(pc, dienst, fehler.getMessage());
+                        frageCode(pc, dienst, fehler.getMessage(), BEFEHLE);
                     } else {
                         zeigeFehler(fehler);
                     }
                 });
     }
 
-    private void zeigeMenue(ComputerDetails pc, HubDienst dienst, List<HubDienst.Befehl> befehle) {
-        List<String> eintraege = new ArrayList<>();
-        for (HubDienst.Befehl b : befehle) {
-            eintraege.add(b.titel);
+    private void zeigeBefehlListe(ComputerDetails pc, HubDienst dienst, List<HubDienst.Befehl> befehle) {
+        if (befehle.isEmpty()) {
+            Toast.makeText(activity, R.string.hub_befehle_leer, Toast.LENGTH_LONG).show();
+            return;
         }
-        final int holen = eintraege.size();
-        eintraege.add(activity.getString(R.string.hub_werkzeuge_ablage_holen));
-        eintraege.add(activity.getString(R.string.hub_werkzeuge_ablage_senden));
-        eintraege.add(activity.getString(R.string.hub_werkzeuge_dokument_senden));
-        eintraege.add(activity.getString(R.string.hub_werkzeuge_ablage_bestaetigen));
-        eintraege.add(activity.getString(R.string.hub_werkzeuge_papierkorb));
-        eintraege.add(activity.getString(R.string.hub_werkzeuge_dokumente));
-        eintraege.add(activity.getString(R.string.hub_werkzeuge_entkoppeln));
-
+        String[] titel = new String[befehle.size()];
+        for (int i = 0; i < befehle.size(); i++) {
+            titel[i] = befehle.get(i).titel;
+        }
         new AlertDialog.Builder(activity)
-                .setTitle(activity.getString(R.string.hub_werkzeuge_titel, pc.name))
-                .setItems(eintraege.toArray(new String[0]), (d, w) -> {
-                    if (w < holen) {
-                        befehl(dienst, befehle.get(w));
-                    } else if (w == holen) {
-                        ablageHolen(dienst);
-                    } else if (w == holen + 1) {
-                        ablageSenden(dienst);
-                    } else if (w == holen + 2) {
-                        dokumentSenden(pc);
-                    } else if (w == holen + 3) {
-                        ablageBestaetigen(pc);
-                    } else if (w == holen + 4) {
-                        papierkorb(pc);
-                    } else if (w == holen + 5) {
-                        dokumente(pc);
-                    } else {
-                        entkoppeln(pc, dienst);
-                    }
-                })
+                .setTitle(activity.getString(R.string.hub_befehle_titel, pc.name))
+                .setItems(titel, (d, w) -> befehl(dienst, befehle.get(w)))
                 .setNegativeButton(R.string.hub_absturz_schliessen, null)
                 .show();
+    }
+
+    // ---------------------------------------------------------------- Werkzeuge
+
+    /** Kein Netzaufruf vor dem Menü: „gekoppelt“ wird nur lokal geprüft. */
+    private void zeigeWerkzeuge(ComputerDetails pc, HubDienst dienst) {
+        String[] eintraege = new String[]{
+                activity.getString(R.string.hub_werkzeuge_ablage_holen),
+                activity.getString(R.string.hub_werkzeuge_ablage_senden),
+                activity.getString(R.string.hub_werkzeuge_dokument_senden),
+                activity.getString(R.string.hub_werkzeuge_ablage_bestaetigen),
+                activity.getString(R.string.hub_werkzeuge_papierkorb),
+                activity.getString(R.string.hub_werkzeuge_dokumente),
+                activity.getString(R.string.hub_werkzeuge_entkoppeln)
+        };
+        new AlertDialog.Builder(activity)
+                .setTitle(activity.getString(R.string.hub_werkzeuge_titel, pc.name))
+                .setItems(eintraege, (d, w) -> werkzeug(pc, dienst, w))
+                .setNegativeButton(R.string.hub_absturz_schliessen, null)
+                .show();
+    }
+
+    private void werkzeug(ComputerDetails pc, HubDienst dienst, int wahl) {
+        switch (wahl) {
+            case WZ_ABLAGE_HOLEN:
+                ablageHolen(dienst);
+                break;
+            case WZ_ABLAGE_SENDEN:
+                ablageSenden(dienst);
+                break;
+            case WZ_DOKUMENT_SENDEN:
+                dokumentSenden(pc);
+                break;
+            case WZ_ABLAGE_BESTAETIGEN:
+                ablageBestaetigen(pc);
+                break;
+            case WZ_PAPIERKORB:
+                papierkorb(pc);
+                break;
+            case WZ_DOKUMENTE:
+                dokumente(pc);
+                break;
+            case WZ_ENTKOPPELN:
+                entkoppeln(pc, dienst);
+                break;
+            default:
+                break;
+        }
     }
 
     private void befehl(HubDienst dienst, HubDienst.Befehl b) {

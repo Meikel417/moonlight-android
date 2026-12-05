@@ -33,6 +33,9 @@
     <string name="hub_kachel_moonlight_icon">🌙</string>
     <string name="hub_kachel_sprache_icon">🎙️</string>
     <string name="hub_kachel_werkzeuge_icon">🧰</string>
+    <string name="hub_kachel_befehle_icon">⚡</string>
+    <string name="hub_kachel_befehle">Befehle</string>
+    <string name="hub_befehle_info">Knöpfe vom PC</string>
     <string name="hub_kachel_host_hinzufuegen">Host hinzufügen</string>
     <string name="hub_kachel_host_hinzufuegen_info">PC in Moonlight koppeln</string>
     <string name="hub_kachel_sprache">Sprache</string>
@@ -95,10 +98,12 @@
     <string name="hub_absturz_schliessen">Schließen</string>
     <string name="hub_absturz_kopiert">Bericht kopiert, jetzt einfach in den Chat einfügen.</string>
     <string name="hub_absturz_keiner">Kein Absturz gespeichert.</string>
-    <string name="hub_werkzeuge_info">Befehle &amp; Zwischenablage</string>
+    <string name="hub_werkzeuge_info">Ablage, Dokumente, Zwischenablage</string>
     <string name="hub_werkzeuge_kein_pc">Noch kein PC eingerichtet. Erst unter „Alle Hosts“ einen PC hinzufügen.</string>
     <string name="hub_werkzeuge_pc_waehlen">Welcher PC?</string>
     <string name="hub_werkzeuge_titel">%1$s</string>
+    <string name="hub_befehle_titel">Befehle – %1$s</string>
+    <string name="hub_befehle_leer">Der PC meldet keine Befehle.</string>
     <string name="hub_werkzeuge_koppeln_titel">PC koppeln</string>
     <string name="hub_werkzeuge_koppeln_text">Auf %1$s die Hub-Dienst.exe starten und den 6-stelligen Code hier eingeben.</string>
     <string name="hub_werkzeuge_koppeln">Koppeln</string>

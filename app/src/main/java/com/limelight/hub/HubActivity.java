@@ -352,13 +352,28 @@ public class HubActivity extends Activity {
         }
         kacheln.add(kachel(getString(R.string.hub_kachel_chats_icon), getString(R.string.hub_kachel_chats),
                 getString(R.string.hub_kachel_chats_info), false,
-                v -> mitHeimnetz(() -> oeffneChats()), null));
+                v -> mitHeimnetz(() -> oeffneChats(false)),
+                v -> {
+                    mitHeimnetz(() -> oeffneChats(true));
+                    return true;
+                }));
         kacheln.add(kachel(getString(R.string.hub_kachel_sprache_icon), getString(R.string.hub_kachel_sprache),
                 getString(R.string.hub_bald_stufe3), false,
                 v -> Toast.makeText(this, R.string.hub_sprache_bald, Toast.LENGTH_SHORT).show(), null));
+        kacheln.add(kachel(getString(R.string.hub_kachel_befehle_icon), getString(R.string.hub_kachel_befehle),
+                getString(R.string.hub_befehle_info), false,
+                v -> mitHeimnetz(() -> new PcWerkzeuge(this).oeffneBefehle(new ArrayList<>(computer.values()), false)),
+                v -> {
+                    mitHeimnetz(() -> new PcWerkzeuge(this).oeffneBefehle(new ArrayList<>(computer.values()), true));
+                    return true;
+                }));
         kacheln.add(kachel(getString(R.string.hub_kachel_werkzeuge_icon), getString(R.string.hub_kachel_werkzeuge),
                 getString(R.string.hub_werkzeuge_info), false,
-                v -> mitHeimnetz(() -> new PcWerkzeuge(this).oeffne(new ArrayList<>(computer.values()))), null));
+                v -> mitHeimnetz(() -> new PcWerkzeuge(this).oeffneWerkzeuge(new ArrayList<>(computer.values()), false)),
+                v -> {
+                    mitHeimnetz(() -> new PcWerkzeuge(this).oeffneWerkzeuge(new ArrayList<>(computer.values()), true));
+                    return true;
+                }));
 
         // Immer zwei Kacheln pro Reihe
         LinearLayout reihe = null;
@@ -468,22 +483,32 @@ public class HubActivity extends Activity {
         b.show();
     }
 
-    /** Öffnet die Chat-Liste. Wie PC-Werkzeuge: bei mehreren PCs den ersten gekoppelten nehmen. */
-    private void oeffneChats() {
-        ComputerDetails pc = null;
-        for (ComputerDetails d : computer.values()) {
-            if (new HubDienst(this, d).gekoppelt()) {
-                pc = d;
-                break;
-            }
+    /** Öffnet die Chat-Liste. PC per PcVorwahl: antippen oder (langer Druck) anderen PC wählen. */
+    private void oeffneChats(boolean anderenWaehlen) {
+        List<ComputerDetails> pcs = new ArrayList<>(computer.values());
+        PcVorwahl.Ergebnis<ComputerDetails> wahl = anderenWaehlen
+                ? PcVorwahl.andere(pcs, pc -> pc.state == ComputerDetails.State.ONLINE)
+                : PcVorwahl.antippen(pcs, pc -> pc.state == ComputerDetails.State.ONLINE);
+        if (wahl.direkt != null) {
+            starteChats(wahl.direkt);
+            return;
         }
-        if (pc == null) {
-            pc = computer.isEmpty() ? null : computer.values().iterator().next();
-        }
-        if (pc == null) {
+        final List<ComputerDetails> auswahl = wahl.auswahl;
+        if (auswahl.isEmpty()) {
             Toast.makeText(this, R.string.hub_chats_kein_pc, Toast.LENGTH_LONG).show();
             return;
         }
+        String[] namen = new String[auswahl.size()];
+        for (int i = 0; i < auswahl.size(); i++) {
+            namen[i] = auswahl.get(i).name;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.hub_werkzeuge_pc_waehlen)
+                .setItems(namen, (d, w) -> starteChats(auswahl.get(w)))
+                .show();
+    }
+
+    private void starteChats(ComputerDetails pc) {
         Intent i = new Intent(this, ChatListeActivity.class);
         i.putExtra(ChatListeActivity.EXTRA_PC_UUID, pc.uuid);
         i.putExtra(ChatListeActivity.EXTRA_PC_NAME, pc.name);
