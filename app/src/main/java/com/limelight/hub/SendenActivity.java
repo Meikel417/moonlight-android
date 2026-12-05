@@ -253,6 +253,22 @@ public class SendenActivity extends Activity {
         if (name == null || name.trim().isEmpty()) {
             name = nameAusUri(u);
         }
+        if (!DateiRegeln.erlaubt(name)) {
+            // Geteilte Dateien (z. B. aus Banking-Apps) haben oft keine Endung:
+            // dann die Endung aus dem MIME-Typ ergänzen.
+            String typ = null;
+            try {
+                typ = getContentResolver().getType(u);
+            } catch (Exception ignored) {
+                // bleibt null
+            }
+            String endung = "application/pdf".equals(typ) ? ".pdf"
+                    : "image/jpeg".equals(typ) ? ".jpg"
+                    : "image/png".equals(typ) ? ".png" : null;
+            if (endung != null) {
+                name = (name == null || name.trim().isEmpty() ? "dokument" : name.trim()) + endung;
+            }
+        }
         return name;
     }
 
