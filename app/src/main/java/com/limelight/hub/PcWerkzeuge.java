@@ -6,6 +6,7 @@ import android.app.ProgressDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.view.Gravity;
@@ -121,6 +122,7 @@ final class PcWerkzeuge {
         final int holen = eintraege.size();
         eintraege.add(activity.getString(R.string.hub_werkzeuge_ablage_holen));
         eintraege.add(activity.getString(R.string.hub_werkzeuge_ablage_senden));
+        eintraege.add(activity.getString(R.string.hub_werkzeuge_dokument_senden));
         eintraege.add(activity.getString(R.string.hub_werkzeuge_entkoppeln));
 
         new AlertDialog.Builder(activity)
@@ -132,6 +134,8 @@ final class PcWerkzeuge {
                         ablageHolen(dienst);
                     } else if (w == holen + 1) {
                         ablageSenden(dienst);
+                    } else if (w == holen + 2) {
+                        dokumentSenden(pc);
                     } else {
                         entkoppeln(pc, dienst);
                     }
@@ -186,6 +190,14 @@ final class PcWerkzeuge {
             return Boolean.TRUE;
         }, ok -> Toast.makeText(activity, R.string.hub_werkzeuge_ablage_gesendet, Toast.LENGTH_SHORT).show(),
                 this::zeigeFehler);
+    }
+
+    /** „Dokument senden“: öffnet die Dateiauswahl in der SendenActivity. */
+    private void dokumentSenden(ComputerDetails pc) {
+        Intent i = new Intent(activity, SendenActivity.class);
+        i.putExtra(SendenActivity.EXTRA_PC_UUID, pc.uuid);
+        i.putExtra(SendenActivity.EXTRA_PC_NAME, pc.name);
+        activity.startActivity(i);
     }
 
     private void entkoppeln(ComputerDetails pc, HubDienst dienst) {
