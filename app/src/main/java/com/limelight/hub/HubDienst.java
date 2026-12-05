@@ -280,6 +280,38 @@ public final class HubDienst {
         rufe("POST", "/ablage/" + urlCodiere(id) + "/verwerfen", null, true);
     }
 
+    // ---------------------------------------------------------------- Papierkorb
+
+    /** Mails mit Dokumenten aus dem Papierkorb (GET /papierkorb). */
+    public List<AblageDaten.PapierkorbEintrag> papierkorb() throws Fehler {
+        return AblageDaten.papierkorbParsen(rufe("GET", "/papierkorb", null, true).toString());
+    }
+
+    /**
+     * Angehakte Mails in den Papierkorb verschieben (POST /papierkorb).
+     * Gibt die Antwort des Dienstes zurück: {@code ok}, {@code ids}, {@code ignoriert}.
+     */
+    public JSONObject papierkorbFreigeben(List<String> ids) throws Fehler {
+        JSONArray idListe = new JSONArray();
+        for (String id : ids) {
+            idListe.put(id);
+        }
+        JSONObject o = new JSONObject();
+        try {
+            o.put("ids", idListe);
+        } catch (Exception ignored) {
+        }
+        return rufe("POST", "/papierkorb", o, true);
+    }
+
+    // ---------------------------------------------------------------- Dokumente
+
+    /** Unterordner und Dateien eines Ordners (GET /dokumente?ordner=&lt;rel&gt;). */
+    public AblageDaten.DokumenteOrdner dokumente(String ordner) throws Fehler {
+        String query = "ordner=" + urlCodiere(ordner == null ? "" : ordner);
+        return AblageDaten.dokumenteParsen(rufe("GET", "/dokumente", null, true, query).toString());
+    }
+
     /** PDF-Bytes eines wartenden Dokuments (GET /ablage/&lt;id&gt;/pdf). */
     public byte[] ablagePdf(String id) throws Fehler {
         String token = prefs().getString("token_" + pc.uuid, null);

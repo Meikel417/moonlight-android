@@ -152,4 +152,24 @@
     <string name="hub_werkzeuge_ablage_bestaetigen">📁 Ablage bestätigen</string>
     <string name="hub_werkzeuge_papierkorb">🗑️ Mail-Papierkorb</string>
     <string name="hub_werkzeuge_dokumente">📂 Dokumente</string>
+
+    <!-- Mail-Papierkorb -->
+    <string name="hub_papierkorb_titel">Mail-Papierkorb</string>
+    <string name="hub_papierkorb_leer">Keine Mails mit Dokumenten.</string>
+    <string name="hub_papierkorb_aktualisieren">Aktualisieren</string>
+    <string name="hub_papierkorb_in_papierkorb">In Papierkorb</string>
+    <string name="hub_papierkorb_keine_angehakt">Keine Mails angehakt</string>
+    <string name="hub_papierkorb_frage">%1$d Mails in den Papierkorb?</string>
+    <string name="hub_papierkorb_verbinde">Verbinde mit dem PC…</string>
+    <string name="hub_papierkorb_nicht_erreichbar_tipp">Der PC muss an sein und Hub-Dienst.exe einmal eingerichtet haben. Unterwegs Tailscale einschalten.</string>
+    <string name="hub_papierkorb_fertig">%1$d Mails in den Papierkorb verschoben</string>
+    <string name="hub_papierkorb_ignoriert">%1$d Mails nicht in der Liste, übersprungen</string>
+
+    <!-- Dokumente -->
+    <string name="hub_dokumente_titel">Dokumente</string>
+    <string name="hub_dokumente_leer">Keine Dateien in diesem Ordner.</string>
+    <string name="hub_dokumente_aktualisieren">Aktualisieren</string>
+    <string name="hub_dokumente_verbinde">Verbinde mit dem PC…</string>
+    <string name="hub_dokumente_nicht_erreichbar_tipp">Der PC muss an sein und Hub-Dienst.exe einmal eingerichtet haben. Unterwegs Tailscale einschalten.</string>
+    <string name="hub_dokumente_hoch">⬆ %1$s</string>
 </resources>
