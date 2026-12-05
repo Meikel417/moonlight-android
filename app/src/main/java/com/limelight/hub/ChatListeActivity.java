@@ -95,7 +95,10 @@ public class ChatListeActivity extends Activity {
         adapter = new Adapter();
         liste.setAdapter(adapter);
         liste.setOnItemClickListener((parent, view, position, id) -> oeffneChat(chats.get(position)));
-        liste.setOnItemLongClickListener((parent, view, position, id) -> frageChatAktion(chats.get(position)));
+        liste.setOnItemLongClickListener((parent, view, position, id) -> {
+            frageChatAktion(chats.get(position));
+            return true;
+        });
 
         findViewById(R.id.chatListeNeu).setOnClickListener(v -> frageNeuenChat());
 
