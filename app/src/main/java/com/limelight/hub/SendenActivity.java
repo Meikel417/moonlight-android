@@ -104,9 +104,12 @@ public class SendenActivity extends Activity {
                 liste.add(u);
             }
         } else if (Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) {
-            for (Uri u : intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM)) {
-                if (u != null) {
-                    liste.add(u);
+            ArrayList<android.os.Parcelable> teile = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            if (teile != null) {
+                for (android.os.Parcelable p : teile) {
+                    if (p instanceof Uri) {
+                        liste.add((Uri) p);
+                    }
                 }
             }
         } else {
