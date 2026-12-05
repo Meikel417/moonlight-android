@@ -194,8 +194,15 @@ public class UploadDienst extends Service {
                 starten = true;
             }
         }
+        boolean leerlauf;
+        synchronized (warteschlange) {
+            leerlauf = !arbeitet;
+        }
         if (starten) {
             new Thread(this::arbeite, "hub-upload").start();
+        } else if (leerlauf) {
+            // Kein brauchbarer Auftrag und nichts in Arbeit: nicht als Vordergrund-Dienst hängen bleiben
+            beendeVordergrund();
         }
         return START_NOT_STICKY;
     }
