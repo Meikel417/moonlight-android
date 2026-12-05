@@ -350,6 +350,9 @@ public class HubActivity extends Activity {
             kacheln.add(kachel(getString(R.string.hub_kachel_moonlight_icon), getString(R.string.hub_kachel_host_hinzufuegen),
                     getString(R.string.hub_kachel_host_hinzufuegen_info), true, v -> oeffneMoonlightAnsicht(), null));
         }
+        kacheln.add(kachel(getString(R.string.hub_kachel_chats_icon), getString(R.string.hub_kachel_chats),
+                getString(R.string.hub_kachel_chats_info), false,
+                v -> mitHeimnetz(() -> oeffneChats()), null));
         kacheln.add(kachel(getString(R.string.hub_kachel_sprache_icon), getString(R.string.hub_kachel_sprache),
                 getString(R.string.hub_bald_stufe3), false,
                 v -> Toast.makeText(this, R.string.hub_sprache_bald, Toast.LENGTH_SHORT).show(), null));
@@ -463,6 +466,28 @@ public class HubActivity extends Activity {
             b.setPositiveButton(R.string.hub_tailscale_einschalten, (d, w) -> tailscaleEinschaltenUndDann(aktion));
         }
         b.show();
+    }
+
+    /** Öffnet die Chat-Liste. Wie PC-Werkzeuge: bei mehreren PCs den ersten gekoppelten nehmen. */
+    private void oeffneChats() {
+        ComputerDetails pc = null;
+        for (ComputerDetails d : computer.values()) {
+            if (new HubDienst(this, d).gekoppelt()) {
+                pc = d;
+                break;
+            }
+        }
+        if (pc == null) {
+            pc = computer.isEmpty() ? null : computer.values().iterator().next();
+        }
+        if (pc == null) {
+            Toast.makeText(this, R.string.hub_chats_kein_pc, Toast.LENGTH_LONG).show();
+            return;
+        }
+        Intent i = new Intent(this, ChatListeActivity.class);
+        i.putExtra(ChatListeActivity.EXTRA_PC_UUID, pc.uuid);
+        i.putExtra(ChatListeActivity.EXTRA_PC_NAME, pc.name);
+        startActivity(i);
     }
 
     /** Startet direkt den Desktop-Stream. Ist der PC aus, weckt Moonlight ihn und wartet. */

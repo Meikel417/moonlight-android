@@ -127,6 +127,19 @@
                 <category android:name="tv.ouya.intent.category.APP" />
             </intent-filter>
         </activity>
+        <!-- Hub-Chats: Liste und Chat-Ansicht (über die Kachel „Chats“ erreichbar) -->
+        <activity
+            android:name=".hub.ChatListeActivity"
+            android:exported="false"
+            android:theme="@style/HubTheme"
+            android:screenOrientation="portrait"
+            android:resizeableActivity="true" />
+        <activity
+            android:name=".hub.ChatActivity"
+            android:exported="false"
+            android:theme="@style/HubTheme"
+            android:screenOrientation="portrait"
+            android:resizeableActivity="true" />
         <!-- Small hack to support launcher shortcuts without relaunching over and over again when the back button is pressed -->
         <activity
             android:name=".ShortcutTrampoline"

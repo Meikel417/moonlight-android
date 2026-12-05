@@ -42,6 +42,28 @@
     <string name="hub_sprache_bald">Die Sprachfunktion kommt in Stufe 3.</string>
     <string name="hub_werkzeuge_bald">Dateien, Zwischenablage und Befehle kommen in Stufe 2.</string>
 
+    <string name="hub_kachel_chats_icon">💬</string>
+    <string name="hub_kachel_chats">Chats</string>
+    <string name="hub_kachel_chats_info">Mit Hermes schreiben</string>
+    <string name="hub_chats_kein_pc">Noch kein PC eingerichtet. Erst unter „Alle Hosts“ einen PC hinzufügen.</string>
+    <string name="hub_chats_suchen_hint">Chats suchen…</string>
+    <string name="hub_chats_leer">Keine Chats. Mit „Neuer Chat“ anfangen.</string>
+    <string name="hub_chats_neu">Neuer Chat</string>
+    <string name="hub_chats_neu_titel">Titel für den neuen Chat</string>
+    <string name="hub_chats_neu_limit">Höchstens 10 Chats – bitte einen löschen</string>
+    <string name="hub_chats_umbenennen">Umbenennen</string>
+    <string name="hub_chats_loeschen">Löschen</string>
+    <string name="hub_chats_loeschen_frage">„%1$s“ wirklich löschen?</string>
+    <string name="hub_chats_verbinde">Verbinde mit dem PC…</string>
+    <string name="hub_chats_fehler">Hat nicht geklappt</string>
+    <string name="hub_chats_nicht_erreichbar_tipp">Der PC muss an sein und Hub-Dienst.exe einmal eingerichtet haben. Unterwegs Tailscale einschalten.</string>
+    <string name="hub_chat_senden">Senden</string>
+    <string name="hub_chat_eingabe_hint">Nachricht…</string>
+    <string name="hub_chat_denkt">Hermes denkt …</string>
+    <string name="hub_chat_clear_linie">— Kontext gelöscht (/clear) —</string>
+    <string name="hub_chat_sprache">Sprache aufnehmen</string>
+    <string name="hub_chat_sprache_fehlt">Keine Spracherkennung auf diesem Gerät.</string>
+
     <string name="hub_host_laeuft">läuft · tippen = Desktop</string>
     <string name="hub_host_aus">aus · tippen weckt ihn</string>
     <string name="hub_host_pruefe">wird geprüft…</string>
