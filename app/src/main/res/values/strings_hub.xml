@@ -29,9 +29,6 @@
     <string name="hub_pc_keiner">○ kein PC an</string>
     <string name="hub_pc_laeuft">● %1$s läuft</string>
 
-    <string name="hub_letzte_nachrichten">Letzte Nachrichten</string>
-    <string name="hub_letzte_nachrichten_leer">Noch nichts hier. Sobald die Sprachfunktion da ist, siehst du hier die letzten Chats mit deinen Claude-Sessions.</string>
-
     <string name="hub_kachel_host_icon">🖥️</string>
     <string name="hub_kachel_moonlight_icon">🌙</string>
     <string name="hub_kachel_sprache_icon">🎙️</string>

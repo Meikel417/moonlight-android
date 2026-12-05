@@ -38,7 +38,7 @@ import java.util.Map;
 
 /**
  * Startbildschirm der Hub-App: oben Statuszeile (Tailscale, Heim-WLAN, welcher PC läuft),
- * in der Mitte die letzten Nachrichten, unten die Kacheln.
+ * darunter die Kacheln.
  */
 public class HubActivity extends Activity {
     private static final int ANFRAGE_STANDORT = 4711;

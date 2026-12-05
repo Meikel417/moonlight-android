@@ -93,34 +93,7 @@
         </LinearLayout>
     </HorizontalScrollView>
 
-    <!-- Letzte Nachrichten (kommt mit der Sprachfunktion) -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="16dp"
-        android:layout_weight="1"
-        android:background="@drawable/bg_hub_kachel"
-        android:orientation="vertical"
-        android:padding="16dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/hub_letzte_nachrichten"
-            android:textColor="@color/hub_text"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/hub_letzte_nachrichten_leer"
-            android:textColor="@color/hub_text_gedimmt"
-            android:textSize="13sp" />
-    </LinearLayout>
-
-    <!-- Kacheln unten -->
+    <!-- Kacheln -->
     <LinearLayout
         android:id="@+id/hubKacheln"
         android:layout_width="match_parent"
