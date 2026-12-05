@@ -138,7 +138,60 @@ public final class HubDienst {
         rufe("POST", "/zwischenablage", objekt("text", text), true);
     }
 
+    // ---------------------------------------------------------------- Chats
+
+    /** Alle Chats als Kurzinfo, neueste zuerst (max. 10). */
+    public List<ChatDaten.ChatKurz> chats() throws Fehler {
+        return ChatDaten.liste(rufe("GET", "/chats", null, true));
+    }
+
+    /** Volltextsuche über alle Chats. Leerer Begriff liefert keine Treffer. */
+    public JSONObject chatSuche(String q) throws Fehler {
+        return rufe("GET", "/chats/suche", null, true,
+                "q=" + urlCodiere(q == null ? "" : q));
+    }
+
+    /** Ein kompletter Chat mit seinen Nachrichten. */
+    public JSONObject chat(String id) throws Fehler {
+        return rufe("GET", "/chats/" + urlCodiere(id), null, true);
+    }
+
+    /** Neuen Chat anlegen. Bei 10 Chats wirft der Dienst HTTP 409 („limit“). */
+    public JSONObject chatNeu(String titel) throws Fehler {
+        return rufe("POST", "/chats", objekt("titel", titel), true);
+    }
+
+    public JSONObject chatUmbenennen(String id, String titel) throws Fehler {
+        return rufe("POST", "/chats/" + urlCodiere(id) + "/titel", objekt("titel", titel), true);
+    }
+
+    public void chatLoeschen(String id) throws Fehler {
+        rufe("POST", "/chats/" + urlCodiere(id) + "/loeschen", null, true);
+    }
+
+    /**
+     * Nachricht senden. Gibt die Antwort des Dienstes zurück:
+     * `{"auftrag": id}` für normalen Text, `{"clear": true}` bei `/clear`.
+     */
+    public JSONObject nachricht(String id, String text) throws Fehler {
+        return rufe("POST", "/chats/" + urlCodiere(id) + "/nachricht", objekt("text", text), true);
+    }
+
+    /** Status eines KI-Auftrags: laeuft / fertig / fehler. */
+    public ChatDaten.AuftragStatus auftrag(String id) throws Fehler {
+        return ChatDaten.auftrag(rufe("GET", "/auftrag/" + urlCodiere(id), null, true));
+    }
+
     // ---------------------------------------------------------------- Technik
+
+    /** URL-kodiert ein Pfad- oder Query-Element (z. B. Chat-ID, Suchbegriff). */
+    private static String urlCodiere(String wert) {
+        try {
+            return java.net.URLEncoder.encode(wert, "UTF-8");
+        } catch (Exception e) {
+            return wert;
+        }
+    }
 
     private static JSONObject objekt(String... paare) {
         JSONObject o = new JSONObject();
@@ -169,6 +222,12 @@ public final class HubDienst {
     }
 
     private JSONObject rufe(String methode, String pfad, JSONObject daten, boolean mitSchluessel) throws Fehler {
+        return rufe(methode, pfad, daten, mitSchluessel, null);
+    }
+
+    /** Wie {@link #rufe(String, String, JSONObject, boolean)}, mit Query-String (ohne `?`). */
+    private JSONObject rufe(String methode, String pfad, JSONObject daten, boolean mitSchluessel,
+                            String query) throws Fehler {
         String token = prefs().getString("token_" + pc.uuid, null);
         if (mitSchluessel && token == null) {
             throw new Fehler("Noch nicht gekoppelt", true, false);
@@ -179,7 +238,9 @@ public final class HubDienst {
         }
         for (String adresse : adressen) {
             String host = adresse.contains(":") ? "[" + adresse + "]" : adresse;
-            Request.Builder req = new Request.Builder().url("http://" + host + ":" + PORT + pfad);
+            String url = "http://" + host + ":" + PORT + pfad
+                    + (query != null && !query.isEmpty() ? "?" + query : "");
+            Request.Builder req = new Request.Builder().url(url);
             if (mitSchluessel) {
                 req.header("Authorization", "Bearer " + token);
             }
