@@ -35,6 +35,14 @@ public final class HubDienst {
             .readTimeout(15, TimeUnit.SECONDS)
             .build();
 
+    /** Uploads von Dateien dürfen länger dauern (50 MB über WLAN). */
+    private static final MediaType ROH = MediaType.parse("application/octet-stream");
+    private static final OkHttpClient UPLOAD_CLIENT = new OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .writeTimeout(120, TimeUnit.SECONDS)
+            .readTimeout(120, TimeUnit.SECONDS)
+            .build();
+
     /** Fehler mit einem Text, den man direkt anzeigen kann. */
     public static class Fehler extends Exception {
         public final boolean nichtGekoppelt;
@@ -180,6 +188,59 @@ public final class HubDienst {
     /** Status eines KI-Auftrags: laeuft / fertig / fehler. */
     public ChatDaten.AuftragStatus auftrag(String id) throws Fehler {
         return ChatDaten.auftrag(rufe("GET", "/auftrag/" + urlCodiere(id), null, true));
+    }
+
+    // ---------------------------------------------------------------- Dateien
+
+    /**
+     * Datei an den PC senden (POST /datei). Der Name geht URL-kodiert im
+     * X-Dateiname-Header – der Dienst dekodiert ihn selbst.
+     * Gibt den vom PC vergebenen Namen zurück (bei Duplikat „…-2.pdf“).
+     */
+    public String dateiSenden(String name, byte[] daten) throws Fehler {
+        String token = prefs().getString("token_" + pc.uuid, null);
+        if (token == null) {
+            throw new Fehler("Noch nicht gekoppelt", true, false);
+        }
+        if (daten == null || daten.length == 0) {
+            throw new Fehler("Leere Datei", false, false);
+        }
+        List<String> adressen = adressen();
+        if (adressen.isEmpty()) {
+            throw new Fehler("Keine Adresse für diesen PC bekannt", false, true);
+        }
+        RequestBody body = RequestBody.create(daten, ROH);
+        for (String adresse : adressen) {
+            String host = adresse.contains(":") ? "[" + adresse + "]" : adresse;
+            String url = "http://" + host + ":" + PORT + "/datei";
+            Request req = new Request.Builder()
+                    .url(url)
+                    .header("Authorization", "Bearer " + token)
+                    .header("X-Dateiname", urlCodiere(DateiRegeln.sichererName(name)))
+                    .post(body)
+                    .build();
+            try (Response resp = UPLOAD_CLIENT.newCall(req).execute()) {
+                prefs().edit().putString("adresse_" + pc.uuid, adresse).apply();
+                String text = resp.body() != null ? resp.body().string() : "";
+                JSONObject json;
+                try {
+                    json = new JSONObject(text);
+                } catch (Exception e) {
+                    json = new JSONObject();
+                }
+                if (resp.code() == 401) {
+                    entkoppeln();
+                    throw new Fehler("Der PC kennt dieses Handy nicht mehr, bitte neu koppeln", true, false);
+                }
+                if (!resp.isSuccessful()) {
+                    throw new Fehler(json.optString("fehler", "Fehler " + resp.code()), false, false);
+                }
+                return json.optString("name", "");
+            } catch (java.io.IOException e) {
+                // Nächste Adresse probieren
+            }
+        }
+        throw new Fehler("Hub-Dienst nicht erreichbar. Läuft er auf dem PC?", false, true);
     }
 
     // ---------------------------------------------------------------- Technik
