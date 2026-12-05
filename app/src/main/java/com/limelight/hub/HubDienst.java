@@ -195,9 +195,10 @@ public final class HubDienst {
     /**
      * Datei an den PC senden (POST /datei). Der Name geht URL-kodiert im
      * X-Dateiname-Header – der Dienst dekodiert ihn selbst.
-     * Gibt den vom PC vergebenen Namen zurück (bei Duplikat „…-2.pdf“).
+     * Gibt die Antwort des PC zurück: den vergebenen Namen (bei Duplikat „…-2.pdf“)
+     * und bei ZIP-Dateien die abgelegten und übersprungenen Namen.
      */
-    public String dateiSenden(String name, byte[] daten) throws Fehler {
+    public UploadErgebnis dateiSenden(String name, byte[] daten) throws Fehler {
         String token = prefs().getString("token_" + pc.uuid, null);
         if (token == null) {
             throw new Fehler("Noch nicht gekoppelt", true, false);
@@ -235,7 +236,7 @@ public final class HubDienst {
                 if (!resp.isSuccessful()) {
                     throw new Fehler(json.optString("fehler", "Fehler " + resp.code()), false, false);
                 }
-                return json.optString("name", "");
+                return UploadErgebnis.aus(json);
             } catch (java.io.IOException e) {
                 // Nächste Adresse probieren
             }
