@@ -121,4 +121,15 @@
     <string name="hub_monitor_wechsel">Monitor 1 ⇄ 2</string>
     <string name="hub_monitor_fehler">Monitor-Wechsel: PC-Dienst nicht erreichbar</string>
     <string name="hub_monitor_gewechselt">Monitor gewechselt (%1$s) – verbinde neu …</string>
+
+    <string name="hub_werkzeuge_dokument_senden">📄 Dokument senden</string>
+    <string name="hub_senden_kein_pc">Kein gekoppelter PC. Erst unter „PC-Werkzeuge“ einen PC koppeln.</string>
+    <string name="hub_senden_keine_datei">Keine Datei zum Senden.</string>
+    <string name="hub_senden_kein_auswahl">Keine Dateiauswahl auf diesem Gerät.</string>
+    <string name="hub_senden_lade">Dateien werden geladen…</string>
+    <string name="hub_senden_fortschritt">Sende %1$d/%2$d: %3$s</string>
+    <string name="hub_senden_erfolg">An PC-Ablage gesendet</string>
+    <string name="hub_senden_gesendet">%1$d gesendet</string>
+    <string name="hub_senden_uebersprungen">%1$d übersprungen (falscher Typ)</string>
+    <string name="hub_senden_fehlgeschlagen">%1$d fehlgeschlagen</string>
 </resources>
