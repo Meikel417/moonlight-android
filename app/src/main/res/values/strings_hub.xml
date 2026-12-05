@@ -134,6 +134,11 @@
     <string name="hub_senden_lade">Dateien werden geladen…</string>
     <string name="hub_senden_fortschritt">Sende %1$d/%2$d: %3$s</string>
     <string name="hub_senden_verarbeite">%1$s: PC legt ab …</string>
+    <string name="hub_senden_hintergrund">Im Hintergrund</string>
+    <string name="hub_upload_kanal">Senden an PC</string>
+    <string name="hub_upload_titel">Senden an PC</string>
+    <string name="hub_upload_datei">Datei %1$d von %2$d: %3$s</string>
+    <string name="hub_upload_fertig_titel">Senden fertig</string>
     <string name="hub_senden_erfolg">An PC-Ablage gesendet</string>
     <string name="hub_senden_gesendet">%1$d gesendet</string>
     <string name="hub_senden_zip">Aus ZIP entpackt: %1$d Dateien (%2$d übersprungen)</string>

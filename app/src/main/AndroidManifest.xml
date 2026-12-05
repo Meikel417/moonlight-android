@@ -5,6 +5,10 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Senden an den PC läuft als Vordergrund-Dienst mit Fortschritts-Benachrichtigung -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Nur um den Namen des WLANs zu lesen (Heim-WLAN-Erkennung im Hub) -->
@@ -158,6 +162,11 @@
             android:theme="@style/HubTheme"
             android:screenOrientation="portrait"
             android:resizeableActivity="true" />
+        <!-- Upload an den PC: Vordergrund-Dienst, läuft auch wenn die Activity geschlossen ist -->
+        <service
+            android:name=".hub.UploadDienst"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
         <!-- Teilen-Ziel „An PC-Ablage“: Dokumente (PDF/JPG/PNG/ZIP) an den PC senden -->
         <activity
             android:name=".hub.SendenActivity"
