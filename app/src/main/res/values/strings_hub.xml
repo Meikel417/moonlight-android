@@ -184,4 +184,15 @@
     <string name="hub_dokumente_verbinde">Verbinde mit dem PC…</string>
     <string name="hub_dokumente_nicht_erreichbar_tipp">Der PC muss an sein und Hub-Dienst.exe einmal eingerichtet haben. Unterwegs Tailscale einschalten.</string>
     <string name="hub_dokumente_hoch">⬆ %1$s</string>
+    <string name="hub_wecken_titel">PC wecken</string>
+    <string name="hub_wecken_wecken">Weck-Signal wird gesendet…</string>
+    <string name="hub_wecken_warten">PC startet … (%1$d s)</string>
+    <string name="hub_wecken_partner_laeuft">Auf dem PC läuft gerade %1$s.</string>
+    <string name="hub_wecken_zeit_um">PC hat sich nicht gemeldet.</string>
+    <string name="hub_wecken_fehler_token">Home Assistant lehnt den Token ab. Bitte neu eingeben.</string>
+    <string name="hub_wecken_fehler_skript">Das Skript script.amd_pc_wecken fehlt in Home Assistant.</string>
+    <string name="hub_wecken_fehler_netz">Home Assistant hat nicht geantwortet.</string>
+    <string name="hub_ha_titel">Home Assistant</string>
+    <string name="hub_ha_url_hinweis">z. B. 192.168.68.111:8123</string>
+    <string name="hub_ha_token_hinweis">Token (leer lassen = alten behalten)</string>
 </resources>

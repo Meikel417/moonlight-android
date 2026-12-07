@@ -3,18 +3,24 @@ package com.limelight.hub;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.ProgressDialog;
 import android.app.Service;
 import android.content.ComponentName;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -30,11 +36,18 @@ import com.limelight.nvstream.http.NvHTTP;
 import com.limelight.utils.CacheHelper;
 import com.limelight.utils.ServerHelper;
 
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+
 import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Startbildschirm der Hub-App: oben Statuszeile (Tailscale, Heim-WLAN, welcher PC läuft),
@@ -44,6 +57,13 @@ public class HubActivity extends Activity {
     private static final int ANFRAGE_STANDORT = 4711;
     private static final long STATUS_INTERVALL_MS = 3000;
     private static final long TAILSCALE_WARTEZEIT_MS = 2500;
+    private static final String HA_PREFS = "hub_einstellungen";
+    private static final MediaType HA_JSON = MediaType.parse("application/json; charset=utf-8");
+    private static final OkHttpClient HA_CLIENT = new OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+            .writeTimeout(10, TimeUnit.SECONDS)
+            .build();
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Map<String, ComputerDetails> computer = new LinkedHashMap<>();
@@ -57,6 +77,15 @@ public class HubActivity extends Activity {
     private ComputerManagerService.ComputerManagerBinder managerBinder;
     private boolean imVordergrund;
     private boolean pollingLaeuft;
+
+    // PC wecken: Zustand des laufenden Ablaufs (siehe starteWeckAblauf)
+    private ProgressDialog weckDialog;
+    private boolean weckLaeuft;
+    private int weckNr;
+    private String weckUuid;
+    private ComputerDetails weckZiel;
+    private boolean weckGeweckt;
+    private long weckZeitWecken;
 
     private final Runnable statusAktualisieren = new Runnable() {
         @Override
@@ -142,6 +171,7 @@ public class HubActivity extends Activity {
         imVordergrund = false;
         handler.removeCallbacks(statusAktualisieren);
         stoppeAbfrage();
+        beendeWeckAblauf();
     }
 
     @Override
@@ -413,7 +443,13 @@ public class HubActivity extends Activity {
             aktiv = false;
         }
         return kachel(getString(R.string.hub_kachel_host_icon), d.name, info, aktiv,
-                v -> mitHeimnetz(() -> starteDesktop(d)),
+                v -> {
+                    if (d.state == ComputerDetails.State.ONLINE) {
+                        mitHeimnetz(() -> starteDesktop(d));
+                    } else {
+                        starteWeckAblauf(d);
+                    }
+                },
                 v -> {
                     mitHeimnetz(() -> oeffneAppListe(d));
                     return true;
@@ -513,6 +549,195 @@ public class HubActivity extends Activity {
         i.putExtra(ChatListeActivity.EXTRA_PC_UUID, pc.uuid);
         i.putExtra(ChatListeActivity.EXTRA_PC_NAME, pc.name);
         startActivity(i);
+    }
+
+    // ---------------------------------------------------------------- PC wecken
+
+    /**
+     * Weckt einen ausgeschalteten PC über Home Assistant und wartet, bis er online ist; dann
+     * öffnet sich der Desktop. Ein Handler tickt jede Sekunde und entscheidet
+     * über den nächsten Schritt (WeckAblauf.naechster).
+     */
+    private void starteWeckAblauf(final ComputerDetails d) {
+        if (weckLaeuft) {
+            return;
+        }
+        SharedPreferences einst = getSharedPreferences(HA_PREFS, MODE_PRIVATE);
+        if (HaWecken.fehlendeEinstellung(einst.getString("ha_url", ""), einst.getString("ha_token", "")) != null) {
+            frageHaEinstellungen(d);
+            return;
+        }
+        weckLaeuft = true;
+        weckNr++;
+        weckUuid = d.uuid;
+        weckZiel = d;
+        weckGeweckt = false;
+        weckZeitWecken = 0;
+        weckDialog = new ProgressDialog(this);
+        weckDialog.setTitle(R.string.hub_wecken_titel);
+        weckDialog.setMessage(getString(R.string.hub_wecken_wecken));
+        weckDialog.setCancelable(false);
+        weckDialog.setButton(DialogInterface.BUTTON_NEGATIVE, getString(R.string.hub_abbrechen),
+                (dl, w) -> beendeWeckAblauf());
+        weckDialog.show();
+        handler.post(weckTick);
+    }
+
+    private final Runnable weckTick = new Runnable() {
+        @Override
+        public void run() {
+            if (!weckLaeuft) {
+                return;
+            }
+            weckSchritt();
+            if (weckLaeuft) {
+                handler.postDelayed(this, 1000);
+            }
+        }
+    };
+
+    private void weckSchritt() {
+        ComputerDetails ziel = computer.get(weckUuid);
+        if (ziel == null) {
+            ziel = weckZiel;
+        }
+        ComputerDetails partner = findePartner(ziel);
+        int sekWecken = weckGeweckt ? (int) ((SystemClock.elapsedRealtime() - weckZeitWecken) / 1000) : 0;
+        WeckAblauf.Schritt schritt = WeckAblauf.naechster(
+                ziel.state == ComputerDetails.State.ONLINE,
+                partner != null && partner.state == ComputerDetails.State.ONLINE,
+                false,
+                weckGeweckt,
+                false,
+                sekWecken,
+                0);
+        switch (schritt) {
+            case VERBINDEN:
+                beendeWeckAblauf();
+                starteDesktop(ziel);
+                break;
+            case WECKEN:
+                sendeWeckSignal();
+                break;
+            case WARTEN:
+                if (weckDialog != null) {
+                    weckDialog.setMessage(getString(R.string.hub_wecken_warten, sekWecken));
+                }
+                break;
+            case PARTNER_LAEUFT:
+                beendeWeckAblauf();
+                Toast.makeText(this, getString(R.string.hub_wecken_partner_laeuft, partner.name),
+                        Toast.LENGTH_LONG).show();
+                break;
+            case ZEIT_UM:
+                beendeWeckAblauf();
+                Toast.makeText(this, R.string.hub_wecken_zeit_um, Toast.LENGTH_LONG).show();
+                break;
+            default:
+                // WINBOOT und FRAGE_WINBOOT kommen erst mit Etappe c vor
+                beendeWeckAblauf();
+                break;
+        }
+    }
+
+    /** Anderer Eintrag mit derselben MAC (Fedora und Windows teilen die Hardware). */
+    private ComputerDetails findePartner(ComputerDetails ziel) {
+        for (ComputerDetails x : computer.values()) {
+            if (x.uuid != null && !x.uuid.equals(ziel.uuid)
+                    && WeckAblauf.gleicheMac(ziel.macAddress, x.macAddress)) {
+                return x;
+            }
+        }
+        return null;
+    }
+
+    /** Schickt den Weck-Befehl an Home Assistant, im Hintergrund. Fehler beenden den Ablauf. */
+    private void sendeWeckSignal() {
+        SharedPreferences einst = getSharedPreferences(HA_PREFS, MODE_PRIVATE);
+        final String url = HaWecken.dienstUrl(einst.getString("ha_url", ""));
+        final String token = einst.getString("ha_token", "");
+        final int nr = weckNr;
+        weckGeweckt = true;
+        weckZeitWecken = SystemClock.elapsedRealtime();
+        new Thread(() -> {
+            String fehler = "fehler";
+            try {
+                Request req = new Request.Builder()
+                        .url(url)
+                        .header("Authorization", "Bearer " + token)
+                        .post(RequestBody.create(HaWecken.koerper(), HA_JSON))
+                        .build();
+                try (Response resp = HA_CLIENT.newCall(req).execute()) {
+                    fehler = HaWecken.deuteAntwort(resp.code());
+                }
+            } catch (Exception e) {
+                fehler = "fehler";
+            }
+            final String ergebnis = fehler;
+            runOnUiThread(() -> {
+                if (!weckLaeuft || nr != weckNr || ergebnis == null) {
+                    return;
+                }
+                weckFehlerMelden(ergebnis);
+            });
+        }).start();
+    }
+
+    private void weckFehlerMelden(String art) {
+        ComputerDetails ziel = weckZiel;
+        beendeWeckAblauf();
+        if ("token".equals(art)) {
+            Toast.makeText(this, R.string.hub_wecken_fehler_token, Toast.LENGTH_LONG).show();
+            frageHaEinstellungen(ziel);
+            return;
+        }
+        Toast.makeText(this, "skript".equals(art) ? R.string.hub_wecken_fehler_skript
+                : R.string.hub_wecken_fehler_netz, Toast.LENGTH_LONG).show();
+    }
+
+    private void beendeWeckAblauf() {
+        weckLaeuft = false;
+        handler.removeCallbacks(weckTick);
+        if (weckDialog != null) {
+            weckDialog.dismiss();
+            weckDialog = null;
+        }
+    }
+
+    /** Adresse und Token von Home Assistant. Ein leeres Token lässt das alte stehen. Das Token wird nie angezeigt. */
+    private void frageHaEinstellungen(final ComputerDetails ziel) {
+        final SharedPreferences einst = getSharedPreferences(HA_PREFS, MODE_PRIVATE);
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(20), dp(8), dp(20), 0);
+
+        final EditText url = new EditText(this);
+        url.setSingleLine(true);
+        url.setHint(R.string.hub_ha_url_hinweis);
+        url.setText(einst.getString("ha_url", ""));
+        form.addView(url);
+
+        final EditText token = new EditText(this);
+        token.setSingleLine(true);
+        token.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        token.setHint(R.string.hub_ha_token_hinweis);
+        form.addView(token);
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.hub_ha_titel)
+                .setView(form)
+                .setPositiveButton(R.string.hub_speichern, (d, w) -> {
+                    SharedPreferences.Editor e = einst.edit();
+                    e.putString("ha_url", url.getText().toString().trim());
+                    String neuerToken = token.getText().toString().trim();
+                    if (!neuerToken.isEmpty()) {
+                        e.putString("ha_token", neuerToken);
+                    }
+                    e.apply();
+                    starteWeckAblauf(ziel);
+                })
+                .setNegativeButton(R.string.hub_abbrechen, null)
+                .show();
     }
 
     /** Startet direkt den Desktop-Stream. Ist der PC aus, weckt Moonlight ihn und wartet. */
