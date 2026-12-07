@@ -714,8 +714,8 @@ public class HubActivity extends Activity {
                 if (!fehlerFinal) {
                     weckPartnerKannWinboot = kannFinal;
                     weckWinbootGeprueft = true;
-                } else if (weckGeweckt) {
-                    // Fedora-Dienst startet nach dem Wecken vielleicht noch: in 5 s erneut prüfen
+                } else if (weckGeweckt && SystemClock.elapsedRealtime() - weckZeitWecken < WeckAblauf.WECK_SEKUNDEN * 1000L) {
+                    // Fedora-Dienst startet nach dem Wecken vielleicht noch: in 5 s erneut prüfen (bis zur Weck-Zeitgrenze)
                     weckWinbootGeprueft = false;
                 } else {
                     weckPartnerKannWinboot = false;
