@@ -86,6 +86,15 @@ public class HubActivity extends Activity {
     private ComputerDetails weckZiel;
     private boolean weckGeweckt;
     private long weckZeitWecken;
+    // Etappe c: Windows-Start über den laufenden Fedora-Hub
+    private boolean weckWinbootGeprueft;
+    private boolean weckWinbootPruefungLaeuft;
+    private boolean weckPartnerKannWinboot;
+    private long weckLetztePruefung;
+    private boolean weckWinbootGesendet;
+    private long weckZeitWinboot;
+    private boolean weckFrageOffen;
+    private AlertDialog weckFrageDialog;
 
     private final Runnable statusAktualisieren = new Runnable() {
         @Override
@@ -573,6 +582,13 @@ public class HubActivity extends Activity {
         weckZiel = d;
         weckGeweckt = false;
         weckZeitWecken = 0;
+        weckWinbootGeprueft = false;
+        weckWinbootPruefungLaeuft = false;
+        weckPartnerKannWinboot = false;
+        weckLetztePruefung = 0;
+        weckWinbootGesendet = false;
+        weckZeitWinboot = 0;
+        weckFrageOffen = false;
         weckDialog = new ProgressDialog(this);
         weckDialog.setTitle(R.string.hub_wecken_titel);
         weckDialog.setMessage(getString(R.string.hub_wecken_wecken));
@@ -601,16 +617,40 @@ public class HubActivity extends Activity {
         if (ziel == null) {
             ziel = weckZiel;
         }
-        ComputerDetails partner = findePartner(ziel);
+        final ComputerDetails partner = findePartner(ziel);
+        boolean partnerOnline = partner != null && partner.state == ComputerDetails.State.ONLINE;
+
+        if (weckFrageOffen) {
+            return;
+        }
+        if (weckWinbootPruefungLaeuft) {
+            if (weckDialog != null && partner != null) {
+                weckDialog.setMessage(getString(R.string.hub_wecken_pruefe, partner.name));
+            }
+            return;
+        }
+        if (partnerOnline && !weckWinbootGeprueft && ziel.state != ComputerDetails.State.ONLINE) {
+            if (SystemClock.elapsedRealtime() - weckLetztePruefung < 5000) {
+                return;
+            }
+            if (!new HubDienst(this, partner).gekoppelt()) {
+                weckWinbootGeprueft = true;
+            } else {
+                pruefeWinboot(partner);
+                return;
+            }
+        }
+
         int sekWecken = weckGeweckt ? (int) ((SystemClock.elapsedRealtime() - weckZeitWecken) / 1000) : 0;
+        int sekWinboot = weckWinbootGesendet ? (int) ((SystemClock.elapsedRealtime() - weckZeitWinboot) / 1000) : 0;
         WeckAblauf.Schritt schritt = WeckAblauf.naechster(
                 ziel.state == ComputerDetails.State.ONLINE,
-                partner != null && partner.state == ComputerDetails.State.ONLINE,
-                false,
+                partnerOnline,
+                weckPartnerKannWinboot,
                 weckGeweckt,
-                false,
+                weckWinbootGesendet,
                 sekWecken,
-                0);
+                sekWinboot);
         switch (schritt) {
             case VERBINDEN:
                 beendeWeckAblauf();
@@ -619,9 +659,17 @@ public class HubActivity extends Activity {
             case WECKEN:
                 sendeWeckSignal();
                 break;
+            case WINBOOT:
+                sendeWinboot(partner);
+                break;
+            case FRAGE_WINBOOT:
+                frageWinboot(partner);
+                break;
             case WARTEN:
                 if (weckDialog != null) {
-                    weckDialog.setMessage(getString(R.string.hub_wecken_warten, sekWecken));
+                    weckDialog.setMessage(weckWinbootGesendet
+                            ? getString(R.string.hub_wecken_winboot_warten, sekWinboot)
+                            : getString(R.string.hub_wecken_warten, sekWecken));
                 }
                 break;
             case PARTNER_LAEUFT:
@@ -631,13 +679,86 @@ public class HubActivity extends Activity {
                 break;
             case ZEIT_UM:
                 beendeWeckAblauf();
-                Toast.makeText(this, R.string.hub_wecken_zeit_um, Toast.LENGTH_LONG).show();
-                break;
-            default:
-                // WINBOOT und FRAGE_WINBOOT kommen erst mit Etappe c vor
-                beendeWeckAblauf();
+                Toast.makeText(this, weckWinbootGesendet
+                        ? R.string.hub_wecken_winboot_zeit_um : R.string.hub_wecken_zeit_um,
+                        Toast.LENGTH_LONG).show();
                 break;
         }
+    }
+
+    /** Fragt im Hintergrund, ob der Partner (Fedora-Hub) einen Befehl „windows“ hat. */
+    private void pruefeWinboot(final ComputerDetails partner) {
+        final int nr = weckNr;
+        weckWinbootPruefungLaeuft = true;
+        new Thread(() -> {
+            boolean kann = false;
+            boolean fehler = false;
+            try {
+                for (HubDienst.Befehl b : new HubDienst(this, partner).befehle()) {
+                    if ("windows".equals(b.id)) {
+                        kann = true;
+                        break;
+                    }
+                }
+            } catch (Exception e) {
+                fehler = true;
+            }
+            final boolean kannFinal = kann;
+            final boolean fehlerFinal = fehler;
+            runOnUiThread(() -> {
+                if (!weckLaeuft || nr != weckNr) {
+                    return;
+                }
+                weckWinbootPruefungLaeuft = false;
+                weckLetztePruefung = SystemClock.elapsedRealtime();
+                if (!fehlerFinal) {
+                    weckPartnerKannWinboot = kannFinal;
+                    weckWinbootGeprueft = true;
+                } else if (weckGeweckt) {
+                    // Fedora-Dienst startet nach dem Wecken vielleicht noch: in 5 s erneut prüfen
+                    weckWinbootGeprueft = false;
+                } else {
+                    weckPartnerKannWinboot = false;
+                    weckWinbootGeprueft = true;
+                }
+            });
+        }).start();
+    }
+
+    /** Fragt, ob der laufende Fedora-PC in Windows neu starten soll. Nicht abbrechbar, nur Ja/Nein. */
+    private void frageWinboot(final ComputerDetails partner) {
+        weckFrageOffen = true;
+        weckFrageDialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.hub_wecken_titel)
+                .setMessage(getString(R.string.hub_wecken_frage_winboot, partner.name))
+                .setCancelable(false)
+                .setPositiveButton(R.string.hub_ja, (d, w) -> {
+                    weckFrageOffen = false;
+                    weckFrageDialog = null;
+                    sendeWinboot(partner);
+                })
+                .setNegativeButton(R.string.hub_nein, (d, w) -> beendeWeckAblauf())
+                .show();
+    }
+
+    /** Schickt den Befehl „windows“ an den Partner-Hub, im Hintergrund. Fehler beenden den Ablauf. */
+    private void sendeWinboot(final ComputerDetails partner) {
+        weckWinbootGesendet = true;
+        weckZeitWinboot = SystemClock.elapsedRealtime();
+        final int nr = weckNr;
+        new Thread(() -> {
+            try {
+                new HubDienst(this, partner).fuehreAus("windows");
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (!weckLaeuft || nr != weckNr) {
+                        return;
+                    }
+                    beendeWeckAblauf();
+                    Toast.makeText(this, R.string.hub_wecken_winboot_fehler, Toast.LENGTH_LONG).show();
+                });
+            }
+        }).start();
     }
 
     /** Anderer Eintrag mit derselben MAC (Fedora und Windows teilen die Hardware). */
@@ -697,10 +818,15 @@ public class HubActivity extends Activity {
 
     private void beendeWeckAblauf() {
         weckLaeuft = false;
+        weckFrageOffen = false;
         handler.removeCallbacks(weckTick);
         if (weckDialog != null) {
             weckDialog.dismiss();
             weckDialog = null;
+        }
+        if (weckFrageDialog != null) {
+            weckFrageDialog.dismiss();
+            weckFrageDialog = null;
         }
     }
 
