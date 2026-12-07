@@ -200,6 +200,7 @@
     <string name="hub_ja">Ja</string>
     <string name="hub_nein">Nein</string>
     <string name="hub_ha_titel">Home Assistant</string>
+    <string name="hub_ha_gespeichert">Home-Assistant-Einstellungen gespeichert</string>
     <string name="hub_ha_url_hinweis">z. B. 192.168.68.111:8123</string>
     <string name="hub_ha_token_hinweis">Token (leer lassen = alten behalten)</string>
 </resources>

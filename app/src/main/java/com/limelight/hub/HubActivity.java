@@ -144,6 +144,11 @@ public class HubActivity extends Activity {
 
         chipTailscale.setOnClickListener(v -> tailscaleAntippen());
         chipWlan.setOnClickListener(v -> wlanAntippen());
+        // Langer Druck auf den PC-Chip: Home-Assistant-Adresse/Token eintragen (ohne PC auszuschalten)
+        chipPc.setOnLongClickListener(v -> {
+            frageHaEinstellungen(null);
+            return true;
+        });
         findViewById(R.id.hubMoonlightAnsicht).setOnClickListener(v -> oeffneMoonlightAnsicht());
 
         // Update: beim Start still nachsehen, Titel antippen = von Hand nachsehen
@@ -860,7 +865,11 @@ public class HubActivity extends Activity {
                         e.putString("ha_token", neuerToken);
                     }
                     e.apply();
-                    starteWeckAblauf(ziel);
+                    if (ziel != null) {
+                        starteWeckAblauf(ziel);
+                    } else {
+                        Toast.makeText(this, R.string.hub_ha_gespeichert, Toast.LENGTH_SHORT).show();
+                    }
                 })
                 .setNegativeButton(R.string.hub_abbrechen, null)
                 .show();
