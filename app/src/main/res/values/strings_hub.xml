@@ -159,6 +159,10 @@
     <string name="hub_ablage_verbinde">Verbinde mit dem PC…</string>
     <string name="hub_ablage_nicht_erreichbar_tipp">Der PC muss an sein und Hub-Dienst.exe einmal eingerichtet haben. Unterwegs Tailscale einschalten.</string>
     <string name="hub_ablage_pdf_fehler">PDF konnte nicht geladen werden</string>
+    <string name="hub_ablage_einzeln">Ablegen</string>
+    <string name="hub_ablage_alle_haken">Alle</string>
+    <string name="hub_ablage_keine">Keine</string>
+    <string name="hub_ablage_angehakte">Angehakte ablegen (%1$d)</string>
 
     <!-- Neue Werkzeuge -->
     <string name="hub_werkzeuge_ablage_bestaetigen">📁 Ablage bestätigen</string>

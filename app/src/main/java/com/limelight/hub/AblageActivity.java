@@ -11,6 +11,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.support.v4.content.FileProvider;
 import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
@@ -47,6 +48,8 @@ public class AblageActivity extends Activity {
     private Adapter adapter;
     private ListView liste;
     private TextView leerHinweis;
+    private TextView alleHakenChip;
+    private TextView alleKnopf;
     private boolean laedt;
 
     @Override
@@ -84,9 +87,14 @@ public class AblageActivity extends Activity {
         adapter = new Adapter();
         liste.setAdapter(adapter);
 
-        findViewById(R.id.ablageAktualisieren).setOnClickListener(v -> lade());
-        findViewById(R.id.ablageAlle).setOnClickListener(v -> alleAblegen());
+        alleHakenChip = findViewById(R.id.ablageAlleHaken);
+        alleKnopf = findViewById(R.id.ablageAlle);
+        alleHakenChip.setOnClickListener(v -> alleUmschalten());
 
+        findViewById(R.id.ablageAktualisieren).setOnClickListener(v -> lade());
+        alleKnopf.setOnClickListener(v -> alleAblegen());
+
+        aktualisiereKoepfe();
         lade();
     }
 
@@ -132,6 +140,7 @@ public class AblageActivity extends Activity {
                         namen.add(e.vorschlag);
                     }
                     adapter.notifyDataSetChanged();
+                    aktualisiereKoepfe();
                     leerHinweis.setVisibility(eintraege.isEmpty() ? View.VISIBLE : View.GONE);
                 }
             });
@@ -164,6 +173,56 @@ public class AblageActivity extends Activity {
             Toast.makeText(this, getString(R.string.hub_ablage_abgelegt, ids.size()), Toast.LENGTH_SHORT).show();
             lade();
         }, this::zeigeFehler);
+    }
+
+    private void ablegenEinzeln(final int pos) {
+        final String id = eintraege.get(pos).id;
+        String name = namen.get(pos).trim();
+        if (name.isEmpty()) {
+            name = eintraege.get(pos).vorschlag;
+        }
+        final String ablageName = name;
+        imHintergrund(() -> {
+            dienst.ablageBestaetigen(id, ablageName);
+            return Boolean.TRUE;
+        }, ok -> {
+            Toast.makeText(this, getString(R.string.hub_ablage_abgelegt, 1), Toast.LENGTH_SHORT).show();
+            lade();
+        }, this::zeigeFehler);
+    }
+
+    private void alleUmschalten() {
+        final boolean neu = !alleAngehakt();
+        for (int i = 0; i < angehakt.size(); i++) {
+            angehakt.set(i, neu);
+        }
+        adapter.notifyDataSetChanged();
+        aktualisiereKoepfe();
+    }
+
+    private boolean alleAngehakt() {
+        if (angehakt.isEmpty()) {
+            return false;
+        }
+        for (Boolean b : angehakt) {
+            if (!b) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Aktualisiert den Alle/Keine-Chip und den Hauptknopf mit der Anzahl. */
+    private void aktualisiereKoepfe() {
+        int anzahl = 0;
+        for (Boolean b : angehakt) {
+            if (b) {
+                anzahl++;
+            }
+        }
+        alleHakenChip.setText(alleAngehakt() ? R.string.hub_ablage_keine : R.string.hub_ablage_alle_haken);
+        alleHakenChip.setVisibility(eintraege.isEmpty() ? View.GONE : View.VISIBLE);
+        alleKnopf.setText(getString(R.string.hub_ablage_angehakte, anzahl));
     }
 
     private void pdfAnsehen(final AblageDaten.AblageEintrag eintrag) {
@@ -293,8 +352,13 @@ public class AblageActivity extends Activity {
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
             View v = convertView;
+            ZeilenHalter halter;
             if (v == null) {
                 v = getLayoutInflater().inflate(R.layout.ablage_eintrag, parent, false);
+                halter = new ZeilenHalter();
+                v.setTag(halter);
+            } else {
+                halter = (ZeilenHalter) v.getTag();
             }
             final int pos = position;
             final AblageDaten.AblageEintrag e = eintraege.get(pos);
@@ -302,12 +366,19 @@ public class AblageActivity extends Activity {
             CheckBox haekchen = v.findViewById(R.id.ablageEintragHaekchen);
             haekchen.setOnCheckedChangeListener(null);
             haekchen.setChecked(angehakt.get(pos));
-            haekchen.setOnCheckedChangeListener((button, checked) -> angehakt.set(pos, checked));
+            haekchen.setOnCheckedChangeListener((button, checked) -> {
+                angehakt.set(pos, checked);
+                aktualisiereKoepfe();
+            });
 
+            // Alten Watcher der wiederverwendeten Zeile entfernen, bevor setText feuert
             EditText nameFeld = v.findViewById(R.id.ablageEintragName);
             nameFeld.setOnFocusChangeListener(null);
+            if (halter.watcher != null) {
+                nameFeld.removeTextChangedListener(halter.watcher);
+            }
             nameFeld.setText(namen.get(pos));
-            nameFeld.addTextChangedListener(new android.text.TextWatcher() {
+            halter.watcher = new TextWatcher() {
                 @Override
                 public void beforeTextChanged(CharSequence s, int a, int b, int c) {
                 }
@@ -320,7 +391,8 @@ public class AblageActivity extends Activity {
                 public void afterTextChanged(Editable s) {
                     namen.set(pos, s.toString());
                 }
-            });
+            };
+            nameFeld.addTextChangedListener(halter.watcher);
 
             TextView quelle = v.findViewById(R.id.ablageEintragQuelle);
             String q = e.quelle;
@@ -330,10 +402,16 @@ public class AblageActivity extends Activity {
             quelle.setText(q);
             quelle.setVisibility(q.isEmpty() ? View.GONE : View.VISIBLE);
 
+            v.findViewById(R.id.ablageEintragAblegen).setOnClickListener(view -> ablegenEinzeln(pos));
             v.findViewById(R.id.ablageEintragPdf).setOnClickListener(view -> pdfAnsehen(e));
             v.findViewById(R.id.ablageEintragVerwerfen).setOnClickListener(view -> frageVerwerfen(e));
 
             return v;
         }
+    }
+
+    /** Pro wiederverwendeter Zeile: der zuletzt angehängte Namens-Watcher. */
+    private static class ZeilenHalter {
+        TextWatcher watcher;
     }
 }
