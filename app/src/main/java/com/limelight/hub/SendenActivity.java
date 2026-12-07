@@ -3,6 +3,7 @@ package com.limelight.hub;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.ProgressDialog;
+import android.content.ClipData;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -109,12 +110,35 @@ public class SendenActivity extends Activity {
             finish();
             return;
         }
-        List<Uri> u = uriesAusIntent(data);
-        if (u == null || u.isEmpty()) {
-            finish();
+        List<Uri> u = uriesAusAuswahl(data);
+        if (u.isEmpty()) {
+            meldungUndBeenden(R.string.hub_senden_keine_datei);
             return;
         }
         sende(u);
+    }
+
+    /**
+     * Gewählte Dateien aus dem Ergebnis von {@link Intent#ACTION_OPEN_DOCUMENT}:
+     * zuerst alle Uris aus der ClipData (Mehrfachauswahl), dazu {@code getData()},
+     * falls nicht schon enthalten. Liefert immer eine Liste, nie null.
+     */
+    private static List<Uri> uriesAusAuswahl(Intent data) {
+        List<Uri> liste = new ArrayList<>();
+        ClipData clip = data.getClipData();
+        if (clip != null) {
+            for (int i = 0; i < clip.getItemCount(); i++) {
+                Uri u = clip.getItemAt(i).getUri();
+                if (u != null && !liste.contains(u)) {
+                    liste.add(u);
+                }
+            }
+        }
+        Uri eine = data.getData();
+        if (eine != null && !liste.contains(eine)) {
+            liste.add(eine);
+        }
+        return liste;
     }
 
     /** EXTRA_STREAM (eine/mehrere Uris) aus einem Intent; null = kein Teilen-Aufruf. */
